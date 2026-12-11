@@ -1,0 +1,3063 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAM - Asistente de IA para el Adulto Mayor</title>
+    <meta name="description" content="IAM, asistente de voz para acompañar y orientar al adulto mayor en salud, emergencias, hogar y su día a día.">
+    <meta name="theme-color" content="#00ffe1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="IAM">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/static/avatar.svg" type="image/svg+xml">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #000000;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #ffffff;
+        }
+
+        .app-container {
+            width: 380px;
+            height: 700px;
+            background: #000000;
+            border: 2px solid transparent;
+            border-radius: 30px;
+            position: relative;
+            overflow: hidden;
+            box-shadow:
+                0 0 30px rgba(0, 255, 225, 0.25),
+                0 0 60px rgba(255, 0, 212, 0.15),
+                0 20px 50px rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            background-clip: padding-box;
+        }
+
+        /* Borde neón animado del contenedor principal */
+        .app-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 30px;
+            padding: 2px;
+            background: linear-gradient(135deg, #00ffe1, #aaff00, #ff00d4, #00ffe1);
+            background-size: 300% 300%;
+            animation: neonBorder 8s linear infinite;
+            -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            -webkit-mask-composite: xor;
+                    mask-composite: exclude;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes neonBorder {
+            0%   { background-position: 0% 50%; }
+            100% { background-position: 300% 50%; }
+        }
+
+        .header {
+            text-align: center;
+            padding: 22px 20px 14px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        /* Quitamos el SVG de balanzas: ya no se usa en el HTML, pero dejamos la
+           regla neutra por si el navegador aún lo referencia */
+        .scales-icon { display: none; }
+
+        .logo-text {
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            background: linear-gradient(90deg, #00ffe1 0%, #aaff00 50%, #ff00d4 100%);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            animation: logoShift 6s linear infinite;
+            text-shadow: 0 0 18px rgba(0, 255, 225, 0.35);
+        }
+
+        @keyframes logoShift {
+            0%   { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        
+        .profile-section {
+            text-align: center;
+            position: relative;
+        }
+        
+        .avatar-container {
+            width: 220px !important;
+            height: 220px !important;
+            margin: 0 auto 18px !important;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Sin círculo, sin nada que tape el GIF */
+        .avatar {
+            width: 100% !important;
+            height: 100% !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            overflow: visible !important;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* El GIF animado se muestra plano, grande y se mezcla con el
+           negro del fondo (sin halo, sin sombras de color, sin marco). */
+        .avatar img {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+            max-width: 100% !important;
+            max-height: 100% !important;
+            object-fit: contain !important;
+            object-position: center !important;
+            background: transparent !important;
+            border: none !important;
+            border-radius: 0 !important;
+            /* Evita alt-text visible mientras carga */
+            color: transparent !important;
+            font-size: 0 !important;
+            line-height: 0 !important;
+            text-indent: -9999px !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+            animation: avatarBreathe 4s ease-in-out infinite;
+        }
+
+        /* Sin halo neón: el GIF se mezcla con el fondo negro. */
+        .avatar::before {
+            display: none !important;
+        }
+
+        @keyframes neonSpin {
+            0%   { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Sin pulse-rings para que el GIF se mezcle limpio con el
+           fondo negro sin anillos decorativos. */
+        .pulse-rings {
+            display: none !important;
+        }
+
+        /* Separación entre avatar y textos del perfil */
+        .profile-name {
+            margin-top: 14px !important;
+        }
+
+        /* Estados del avatar: sin sombras de color, solo la animación
+           de respiracion/listen/speak para que el GIF se mantenga
+           integrado con el fondo negro. */
+        .avatar.avatar--idle img {
+            /* Sin drop-shadow: el GIF se ve limpio sobre el fondo */
+        }
+
+        .avatar.avatar--listening img {
+            animation: avatarListening 1.6s ease-in-out infinite;
+        }
+        .avatar.avatar--listening::before {
+            display: none !important;
+        }
+
+        .avatar.avatar--speaking img {
+            animation: avatarSpeaking 0.9s ease-in-out infinite;
+        }
+        .avatar.avatar--speaking::before {
+            display: none !important;
+        }
+
+        @keyframes avatarBreathe {
+            0%, 100% { transform: scale(1); }
+            50%      { transform: scale(1.04); }
+        }
+
+        @keyframes avatarListening {
+            0%, 100% { transform: scale(1.00); }
+            50%      { transform: scale(1.06); }
+        }
+
+        @keyframes avatarSpeaking {
+            0%, 100% { transform: scale(1.00); }
+            25%      { transform: scale(1.08); }
+            50%      { transform: scale(1.02); }
+            75%      { transform: scale(1.10); }
+        }
+        
+        .online-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, rgba(170, 255, 0, 0.95), rgba(0, 255, 225, 0.95));
+            color: #0a0a2a;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 4px 10px;
+            border-radius: 10px;
+            white-space: nowrap;
+            z-index: 3;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 0 14px rgba(170, 255, 0, 0.6);
+            animation: pulseBadge 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseBadge {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50%      { opacity: 0.85; transform: scale(1.05); }
+        }
+        
+        .pulse-rings {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            z-index: 1;
+            opacity: 1;
+        }
+        
+        .pulse-rings.active {
+            opacity: 1;
+        }
+        
+        .pulse-ring {
+            position: absolute;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            width: 100%;
+            height: 100%;
+            animation: pulse 2s ease-out infinite;
+        }
+        
+        .pulse-ring:nth-child(2) { animation-delay: 0.3s; }
+        .pulse-ring:nth-child(3) { animation-delay: 0.6s; }
+        
+        @keyframes pulse {
+            0% { transform: scale(0.75); opacity: 0.8; }
+            100% { transform: scale(1.2); opacity: 0; }
+        }
+        
+        .phone-waves {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80px;
+            height: 80px;
+            pointer-events: none;
+            display: none;
+        }
+        
+        .phone-waves.active {
+            display: block;
+        }
+        
+        .phone-wave {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 2px solid #00ffe1;
+            border-radius: 50%;
+            animation: phoneWaveAnim 1.5s ease-out infinite;
+            box-shadow: 0 0 14px rgba(0, 255, 225, 0.45);
+        }
+
+        .phone-wave:nth-child(2) { animation-delay: 0.5s; }
+        .phone-wave:nth-child(3) { animation-delay: 1s; }
+
+        @keyframes phoneWaveAnim {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(1.5); opacity: 0; }
+        }
+
+        .phone-waves.ringing .phone-wave {
+            border-color: #00ffe1;
+        }
+
+        .phone-waves.connected .phone-wave {
+            border-color: #ff00d4;
+            animation: none;
+            display: none;
+        }
+
+        .call-timer {
+            font-size: 14px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.55);
+            text-align: center;
+            padding: 5px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            height: 30px;
+            padding: 5px 0;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .waveform.active { opacity: 1; }
+
+        .waveform .bar {
+            width: 3px;
+            background: linear-gradient(180deg, #00ffe1 0%, #ff00d4 100%);
+            border-radius: 2px;
+            animation: waveAnim 1s ease-in-out infinite;
+            box-shadow: 0 0 6px rgba(0, 255, 225, 0.5);
+        }
+        .waveform .bar:nth-child(1) { animation-delay: 0s; }
+        .waveform .bar:nth-child(2) { animation-delay: 0.1s; }
+        .waveform .bar:nth-child(3) { animation-delay: 0.2s; }
+        .waveform .bar:nth-child(4) { animation-delay: 0.3s; }
+        .waveform .bar:nth-child(5) { animation-delay: 0.15s; }
+        .waveform .bar:nth-child(6) { animation-delay: 0.25s; }
+        .waveform .bar:nth-child(7) { animation-delay: 0.05s; }
+
+        @keyframes waveAnim {
+            0%, 100% { height: 6px; opacity: 0.5; }
+            50% { height: 24px; opacity: 1; }
+        }
+
+        .waveform.speaking .bar {
+            background: linear-gradient(180deg, #ff00d4 0%, #aaff00 100%);
+            box-shadow: 0 0 8px rgba(255, 0, 212, 0.7);
+        }
+        .waveform.listening .bar {
+            background: linear-gradient(180deg, #aaff00 0%, #00ffe1 100%);
+            box-shadow: 0 0 8px rgba(170, 255, 0, 0.7);
+        }
+
+        .call-transcript {
+            font-size: 14px;
+            color: rgba(255,255,255,0.9);
+            text-align: center;
+            padding: 6px 12px;
+            min-height: 40px;
+            max-height: 90px;
+            overflow-y: auto;
+            line-height: 1.3;
+            font-style: italic;
+        }
+        
+        .profile-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 3px;
+            background: linear-gradient(90deg, #00ffe1 0%, #aaff00 50%, #ff00d4 100%);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            margin-bottom: 4px;
+            text-shadow: 0 0 12px rgba(0, 255, 225, 0.25);
+        }
+
+        .profile-title {
+            font-size: 12px;
+            color: rgba(170, 255, 0, 0.9);
+            font-weight: 500;
+            letter-spacing: 1px;
+        }
+        
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            padding: 10px 20px;
+            flex-shrink: 0;
+        }
+        
+        .mode-btn {
+            padding: 8px 20px;
+            border-radius: 20px;
+            border: 2px solid rgba(0, 255, 225, 0.4);
+            background: transparent;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, rgba(0, 255, 225, 0.25), rgba(255, 0, 212, 0.25));
+            color: #ffffff;
+            border-color: rgba(0, 255, 225, 0.8);
+            box-shadow: 0 0 14px rgba(0, 255, 225, 0.35);
+        }
+
+        .mode-btn:hover {
+            background: rgba(0, 255, 225, 0.12);
+            border-color: rgba(0, 255, 225, 0.7);
+        }
+        
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-height: 0;
+        }
+        
+        .call-view, .chat-view {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+        }
+        
+        .call-view.active, .chat-view.active {
+            display: flex;
+        }
+        
+        .chat-view {
+            display: none !important;
+        }
+        
+        .call-view {
+            justify-content: flex-end;
+            align-items: center;
+            padding: 15px;
+            gap: 10px;
+        }
+        
+        .call-messages {
+            flex: 1;
+            overflow-y: auto;
+            width: 100%;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+        
+        .call-messages .buttons-container {
+            padding: 5px 0;
+        }
+        
+        .call-messages .option-btn {
+            font-size: 12px;
+            padding: 8px 14px;
+            min-width: 110px;
+        }
+        
+        .call-messages::-webkit-scrollbar {
+            width: 3px;
+        }
+        
+        .call-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+        
+        .call-message {
+            max-width: 90%;
+            padding: 8px 12px;
+            border-radius: 14px;
+            font-size: 12px;
+            line-height: 1.3;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .call-message.bot {
+            align-self: flex-start;
+            background: rgba(10, 47, 87, 0.85);
+            color: #ffffff;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .call-message.bot.error {
+            background: rgba(232, 118, 10, 0.9);
+            color: #000000;
+            border: 1px solid #f5a623;
+        }
+
+        /* Mensaje del bot en modo llamada sin texto visible
+           (porque el bot habla por voz). Solo se muestra el boton
+           de speaker para volver a escucharlo. */
+        .call-message.bot.bot-audio-only {
+            background: transparent;
+            color: transparent;
+            border: 1px dashed rgba(255, 255, 255, 0.18);
+            padding: 4px 8px;
+            min-height: 22px;
+        }
+        .call-message.bot.bot-audio-only .speak-btn {
+            opacity: 0.65;
+        }
+        .call-message.bot.bot-audio-only .speak-btn:hover {
+            opacity: 1;
+        }
+        
+        .call-message.user {
+            align-self: flex-end;
+            background: rgba(37, 211, 102, 0.85);
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Mensaje del usuario en modo llamada sin texto visible
+           (conversacion voz a voz). Solo deja una pequena marca
+           visual para indicar que la persona esta hablando. */
+        .call-message.user.user-audio-only {
+            background: transparent;
+            color: transparent;
+            border: 1px dashed rgba(37, 211, 102, 0.35);
+            padding: 4px 8px;
+            min-height: 22px;
+            min-width: 60px;
+        }
+        
+        .call-controls {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        
+        .action-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+            font-size: 24px;
+            position: relative;
+            z-index: 3;
+        }
+        
+        .whatsapp-button {
+            background: linear-gradient(135deg, #00ffe1 0%, #ff00d4 100%);
+            color: #ffffff;
+            box-shadow: 0 0 24px rgba(0, 255, 225, 0.5),
+                        0 0 36px rgba(255, 0, 212, 0.35);
+        }
+
+        .whatsapp-button:hover {
+            background: linear-gradient(135deg, #aaff00 0%, #ff00d4 100%);
+            transform: scale(1.06);
+            box-shadow: 0 0 32px rgba(170, 255, 0, 0.6),
+                        0 0 48px rgba(255, 0, 212, 0.45);
+        }
+        
+        .end-call-button {
+            background: #ef4444;
+            color: #ffffff;
+            display: none;
+        }
+        
+        .end-call-button:hover {
+            background: #dc2626;
+            transform: scale(1.05);
+        }
+        
+        .button-label {
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 500;
+            margin-top: 12px;
+            text-align: center;
+        }
+        
+        .call-view.calling .whatsapp-button { display: none; }
+        .call-view.calling .end-call-button { display: flex; }
+        .call-view:not(.calling) .end-call-button { display: none; }
+        
+        .chat-view {
+            padding: 0;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+        }
+        
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+        }
+        
+        .message {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 16px;
+            font-size: 13px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+        
+        .message.bot {
+            align-self: flex-start;
+            background: #0a2f57;
+            color: #ffffff;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .message.bot.error {
+            background: #e8760a;
+            color: #000000;
+            border: 1px solid #f5a623;
+        }
+        
+        .message.user {
+            align-self: flex-end;
+            background: #25d366;
+            color: #ffffff;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .message.typing {
+            background: #0a2f57;
+        }
+
+        /* Indicador de "IAM esta pensando" */
+        .thinking-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 0;
+        }
+
+        .thinking-label {
+            font-size: 11px;
+            color: rgba(0, 255, 225, 0.85);
+            letter-spacing: 1.2px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 6px;
+            padding: 4px 0;
+            align-items: center;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(0, 255, 225, 0.85);
+            box-shadow: 0 0 8px rgba(0, 255, 225, 0.5);
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+
+        .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.4); opacity: 0.5; }
+            40% { transform: scale(1.1); opacity: 1; }
+        }
+
+        /* Estilo del indicador en modo llamada */
+        .call-message.bot.thinking {
+            background: rgba(10, 47, 87, 0.5);
+            border: 1px solid rgba(0, 255, 225, 0.35);
+            color: #ffffff;
+            align-self: center;
+            padding: 8px 14px;
+        }
+        .call-message.bot.thinking .thinking-wrap {
+            flex-direction: row;
+            gap: 10px;
+        }
+        .call-message.bot.thinking .thinking-label {
+            color: rgba(0, 255, 225, 0.95);
+        }
+
+        /* Animacion sutil del avatar mientras IAM esta pensando:
+           un brillo tenue y una respiracion un poco mas rapida. */
+        .avatar.avatar--thinking img {
+            animation: avatarThinking 1.4s ease-in-out infinite;
+        }
+        @keyframes avatarThinking {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50%      { transform: scale(1.06); filter: brightness(1.18); }
+        }
+        
+        .chat-input-area {
+            padding: 10px 15px 15px;
+            display: flex;
+            gap: 8px;
+            background: #0a2f57;
+            flex-shrink: 0;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: none;
+            background: #0c447c;
+            color: #ffffff;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+        }
+        
+        .chat-input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .chat-input:focus {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .send-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, #00ffe1 0%, #ff00d4 100%);
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 14px rgba(0, 255, 225, 0.45);
+        }
+
+        .send-btn:hover {
+            background: linear-gradient(135deg, #aaff00 0%, #ff00d4 100%);
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(170, 255, 0, 0.55);
+        }
+
+        .send-btn:disabled {
+            background: rgba(255, 255, 255, 0.15);
+            color: rgba(255, 255, 255, 0.4);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .send-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .status-indicator {
+            text-align: center;
+            padding: 8px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.7);
+            flex-shrink: 0;
+        }
+        
+        .error-message {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(239, 68, 68, 0.9);
+            color: #ffffff;
+            padding: 8px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+            z-index: 10;
+        }
+        
+        .speak-btn {
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 0.2s ease;
+        }
+        
+        .speak-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        
+        .speak-btn.playing {
+            background: #25d366;
+        }
+        
+        .buttons-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 8px 0;
+            justify-content: center;
+            width: 100%;
+        }
+        
+        .option-btn {
+            padding: 12px 20px;
+            border-radius: 20px;
+            border: 2px solid #f5c518;
+            background: #f5c518;
+            color: #000000;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            text-align: center;
+            min-width: 120px;
+            min-height: 48px;
+        }
+        
+        .option-btn:hover {
+            background: #e0b415;
+            color: #000000;
+            transform: scale(1.03);
+            border-color: #e0b415;
+        }
+        
+        .option-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .option-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        
+        .option-btn-small {
+            padding: 8px 14px;
+            font-size: 12px;
+            min-width: 100px;
+        }
+        
+        @media (max-width: 420px) {
+            .app-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+
+        .goodbye-toast {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(37, 211, 102, 0.95);
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            text-align: center;
+            z-index: 10;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            max-width: 340px;
+            line-height: 1.4;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .goodbye-toast.show {
+            opacity: 1;
+        }
+
+        /* ── Acciones rápidas y emergencia ───────────────────────────── */
+        .quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            padding: 0 12px 10px;
+            flex-shrink: 0;
+        }
+        .quick-btn {
+            min-height: 46px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(0, 255, 225, 0.45);
+            background: rgba(0, 255, 225, 0.12);
+            color: #eafffb;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .quick-btn:active { transform: scale(0.97); }
+        .quick-btn.siren {
+            background: #ff8a00;
+            border-color: #ffb347;
+            color: #1a0d00;
+        }
+        .quick-btn.sos {
+            background: #e0002b;
+            border-color: #ff5c7a;
+            color: #ffffff;
+            font-size: 16px;
+            letter-spacing: 1px;
+        }
+        .quick-btn:focus-visible { outline: 3px solid #f5c518; outline-offset: 2px; }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 5, 14, 0.82);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            z-index: 200;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            width: 100%;
+            max-width: 540px;
+            max-height: 92vh;
+            overflow-y: auto;
+            background: #101426;
+            color: #f5f7ff;
+            border: 1px solid rgba(0, 255, 225, 0.35);
+            border-radius: 18px;
+            padding: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-card h2 {
+            margin: 0 0 8px;
+            font-size: 22px;
+            color: #00ffe1;
+        }
+        .modal-card p { font-size: 15px; line-height: 1.45; }
+        .modal-card label {
+            display: block;
+            margin: 12px 0 4px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #cfe9ff;
+        }
+        .modal-card input[type="text"],
+        .modal-card input[type="tel"],
+        .modal-card textarea,
+        .modal-card select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #33405c;
+            background: #0a0e1c;
+            color: #ffffff;
+            font-size: 16px;
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-card textarea { min-height: 74px; resize: vertical; }
+        .modal-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .modal-actions button {
+            flex: 1 1 140px;
+            min-height: 50px;
+            border-radius: 12px;
+            border: none;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .btn-primary { background: #00ffe1; color: #001410; }
+        .btn-danger { background: #e0002b; color: #ffffff; }
+        .btn-ghost { background: #25304a; color: #ffffff; }
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 10px 14px;
+            margin: 4px 6px 0 0;
+            border-radius: 12px;
+            background: #25d366;
+            color: #04240f;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .contact-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+        .contact-item {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            padding: 10px;
+            border-radius: 12px;
+            background: #0a0e1c;
+            border: 1px solid #25304a;
+        }
+        .contact-item .contact-name { font-weight: 700; font-size: 16px; }
+        .contact-item .contact-phone { color: #9bb3d1; font-size: 14px; }
+        .contact-item .contact-actions { margin-left: auto; display: flex; gap: 6px; }
+        .contact-item button {
+            min-height: 40px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            background: #25304a;
+            color: #fff;
+            font-size: 13px;
+        }
+        .contact-item button.call { background: #00b894; color: #001b14; }
+        .contact-item button.danger { background: #5c1020; color: #ffb3c1; }
+        .stop-siren {
+            position: fixed;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            z-index: 300;
+            display: none;
+            width: calc(100% - 32px);
+            max-width: 420px;
+            min-height: 64px;
+            border: 3px solid #ffffff;
+            border-radius: 16px;
+            background: #e0002b;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(224, 0, 43, 0.8);
+        }
+        .stop-siren.visible { display: block; }
+        .siren-active .app-container {
+            animation: sirenFlash 0.55s infinite alternate;
+        }
+        @keyframes sirenFlash {
+            from { box-shadow: inset 0 0 0 6px rgba(224, 0, 43, 0.25); }
+            to { box-shadow: inset 0 0 0 14px rgba(255, 138, 0, 0.65); }
+        }
+        .photo-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            margin-top: 10px;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #000;
+        }
+        .photo-stage video { width: 100%; height: 100%; object-fit: cover; }
+        .photo-countdown {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 96px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 0 24px #000;
+            background: rgba(0, 0, 0, 0.25);
+        }
+        .photo-countdown.visible { display: flex; }
+        .photo-result {
+            display: none;
+            width: 100%;
+            margin-top: 10px;
+            border-radius: 14px;
+        }
+        .photo-result.show {
+            display: block;
+        }
+        .manual-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(37, 211, 102, 0.12);
+            border: 1px solid rgba(37, 211, 102, 0.4);
+        }
+        .manual-links a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: #25d366;
+            color: #04240f;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 15px;
+        }
+        .hint { color: #9bb3d1; font-size: 13px; }
+
+        /* ── Pantallas pequeñas y áreas de toque ──────────────────────── */
+        @media (max-width: 420px) {
+            body { align-items: stretch; }
+            .app-container {
+                width: 100vw;
+                height: 100vh;
+                height: 100dvh;
+                border-radius: 0;
+            }
+        }
+        .send-btn, .speak-btn, .a11y-toggle { min-width: 44px; min-height: 44px; }
+        .speak-btn { min-width: 36px; min-height: 36px; }
+
+        /* ── Accesibilidad para adultos mayores ─────────────────────── */
+        .a11y-toggle {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            min-width: 48px;
+            min-height: 48px;
+            padding: 8px 10px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 255, 225, 0.5);
+            background: #101820;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .a11y-toggle:focus-visible,
+        .option-btn:focus-visible,
+        .send-btn:focus-visible,
+        .action-button:focus-visible,
+        .speak-btn:focus-visible {
+            outline: 3px solid #aaff00;
+            outline-offset: 2px;
+        }
+
+        /* Texto grande: escala tipografía y áreas de toque. */
+        html.a11y-large .profile-name { font-size: 30px; }
+        html.a11y-large .profile-title,
+        html.a11y-large .status-indicator,
+        html.a11y-large .chat-input,
+        html.a11y-large .message,
+        html.a11y-large .call-transcript,
+        html.a11y-large .option-btn { font-size: 22px !important; line-height: 1.5 !important; }
+        html.a11y-large .call-timer { font-size: 26px; }
+        html.a11y-large .button-label { font-size: 18px; }
+        html.a11y-large .option-btn,
+        html.a11y-large .send-btn,
+        html.a11y-large .action-button { min-height: 52px; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <div class="error-message" id="errorMessage" role="alert" aria-live="assertive"></div>
+        
+        <div class="header">
+            <button class="a11y-toggle" id="a11yToggle" onclick="toggleLargeText()"
+                    title="Aumentar el tamaño del texto" aria-label="Aumentar el tamaño del texto">A+</button>
+            <div class="logo-container">
+                <div class="online-badge">En línea</div>
+                <div class="logo-text">IAM</div>
+            </div>
+
+            <div class="profile-section">
+                <div class="avatar-container">
+                    <div class="avatar">
+                        <img id="avatarGif"
+                                 src="/static/avatar.svg"
+                                 alt="Avatar de IAM"
+                                 loading="eager"
+                                 decoding="sync"
+                                 onerror="this.onerror=null; this.src='/interfaz.gif?v=' + Date.now();"/>
+                    </div>
+                    <div class="pulse-rings" id="pulseRings">
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring"></div>
+                    </div>
+                </div>
+
+                <div class="profile-name">IAM</div>
+                <div class="profile-title">Asistente de voz para el adulto mayor</div>
+            </div>
+        </div>
+        
+        <div class="quick-actions">
+            <button class="quick-btn" onclick="openContacts()">Contactos</button>
+            <button class="quick-btn" onclick="requestBriefing()">Resumen</button>
+            <button class="quick-btn" onclick="openGroupPhoto()">Foto grupal</button>
+            <button class="quick-btn" onclick="document.getElementById('visionInput').click()">Ver con cámara</button>
+            <button class="quick-btn siren" onclick="startSiren()">Sirena</button>
+            <button class="quick-btn sos" onclick="openEmergencyModal()">SOS</button>
+        </div>
+        <input type="file" id="visionInput" accept="image/*" capture="environment" style="display:none" onchange="sendVisionImage(event)">
+
+        <div class="mode-toggle" style="display:none;">
+            <button class="mode-btn" id="chatModeBtn" onclick="switchMode('chat')" style="display:none">Chat</button>
+            <button class="mode-btn active" id="callModeBtn" onclick="switchMode('call')">Llamada</button>
+        </div>
+        
+        <div class="content-area">
+            <div class="chat-view" id="chatView">
+                <div class="chat-messages" id="chatMessages">
+                </div>
+                <div class="chat-input-area">
+                    <input type="file" id="chatFileInput" multiple accept="image/*,.pdf,.doc,.docx,.mp3,.wav,.ogg" style="display:none" onchange="handleChatFileSelect(event)">
+                    <button class="send-btn" id="chatUploadBtn" onclick="document.getElementById('chatFileInput').click()" style="display:none" title="Adjuntar archivo">
+                        <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+                            <path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/>
+                        </svg>
+                    </button>
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Escribe tu mensaje..." onkeypress="handleKeyPress(event)">
+                    <button class="send-btn" id="sendBtn" onclick="sendChatText()">
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+                        </svg>
+                    </button>
+                </div>
+                <div id="chatUploadPreview" style="display:none; padding:8px 12px; background:#1a1a2e; border-top:1px solid #333; font-size:12px; color:#ccc;"></div>
+            </div>
+            
+            <div class="call-view active" id="callView">
+                <div class="call-messages" id="callMessages"></div>
+                <div id="callUploadPreview" style="display:none; padding:8px 12px; background:#1a1a2e; border-top:1px solid #333; font-size:12px; color:#ccc;"></div>
+                
+                <div class="call-timer" id="callTimer" style="display:none">00:00</div>
+                
+                <div class="waveform" id="callWaveform">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+
+                <div class="call-transcript" id="callTranscript" aria-live="polite"></div>
+                
+                <div class="call-controls">
+                    <input type="file" id="callFileInput" multiple accept="image/*,.pdf,.doc,.docx,.mp3,.wav,.ogg" style="display:none" onchange="handleCallFileSelect(event)">
+                    <button class="action-button whatsapp-button" id="callUploadBtn" onclick="document.getElementById('callFileInput').click()" style="display:none; background:#25d366;" title="Adjuntar archivo">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                            <path d="M16.5 6v11.5c0 2.21-1.79 4-4 4s-4-1.79-4-4V5c0-1.38 1.12-2.5 2.5-2.5s2.5 1.12 2.5 2.5v10.5c0 .55-.45 1-1 1s-1-.45-1-1V6H10v9.5c0 1.38 1.12 2.5 2.5 2.5s2.5-1.12 2.5-2.5V5c0-2.21-1.79-4-4-4S7 2.79 7 5v12.5c0 3.04 2.46 5.5 5.5 5.5s5.5-2.46 5.5-5.5V6h-1.5z"/>
+                        </svg>
+                    </button>
+                    <div style="position:relative;display:inline-flex;">
+                        <div class="phone-waves" id="phoneWaves">
+                            <div class="phone-wave"></div>
+                            <div class="phone-wave"></div>
+                            <div class="phone-wave"></div>
+                        </div>
+                        <button class="action-button whatsapp-button" id="startCallBtn" onclick="startCall()">
+                            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                                <path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <button class="action-button end-call-button" id="endCallBtn" onclick="endCall()">
+                        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
+                            <path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.85-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08c-.18-.17-.29-.42-.29-.7 0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.67c.18.18.29.43.29.71 0 .28-.11.53-.29.7l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28-.79-.73-1.68-1.36-2.66-1.85-.33-.16-.56-.51-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/>
+                        </svg>
+                    </button>
+
+                    <div class="button-label" id="buttonLabel">Llamar</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-indicator" id="statusIndicator" role="status" aria-live="polite">Este sitio utiliza Agentes de Inteligencia Artificial</div>
+        <div class="goodbye-toast" id="goodbyeToast"></div>
+    </div>
+
+    <button class="stop-siren" id="stopSirenBtn" onclick="stopSiren()">DETENER SIRENA</button>
+
+    <div class="modal-backdrop" id="emergencyModal" role="dialog" aria-modal="true" aria-labelledby="emergencyTitle">
+        <div class="modal-card">
+            <h2 id="emergencyTitle">Emergencia</h2>
+            <p>Se avisará a <strong id="emContactName">su contacto de emergencia</strong>.</p>
+            <p class="hint" id="emContactPhone"></p>
+            <label for="emContactNameInput">Nombre del contacto</label>
+            <input id="emContactNameInput" type="text" placeholder="Ej: María" autocomplete="name">
+            <label for="emContactPhoneInput">Teléfono con indicativo</label>
+            <input id="emContactPhoneInput" type="tel" placeholder="+57 300 123 4567" autocomplete="tel">
+            <label for="emReason">¿Qué está pasando? (opcional)</label>
+            <textarea id="emReason" placeholder="Ej: me caí y no puedo levantarme"></textarea>
+            <label for="emPhoto">Foto (opcional)</label>
+            <input id="emPhoto" type="file" accept="image/*" capture="environment">
+            <label for="emVideo">Video (opcional)</label>
+            <input id="emVideo" type="file" accept="video/*" capture="environment">
+            <p class="hint">Solo se enviará cuando usted confirme. Si es grave, llame al 123.</p>
+            <div class="modal-actions">
+                <button class="btn-danger" id="emSendBtn" onclick="sendEmergency()">Avisar ahora</button>
+                <button class="btn-ghost" onclick="startSiren()">Activar sirena</button>
+                <button class="btn-ghost" onclick="closeEmergencyModal()">Cancelar</button>
+            </div>
+            <div id="emResult"></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="contactsModal" role="dialog" aria-modal="true" aria-labelledby="contactsTitle">
+        <div class="modal-card">
+            <h2 id="contactsTitle">Contactos de confianza</h2>
+            <p class="hint">Agregue familiares o cuidadores. Podrá llamarlos o avisarles con su voz.</p>
+            <div class="contact-list" id="contactsList"></div>
+            <label for="contactName">Nombre</label>
+            <input id="contactName" type="text" placeholder="Ej: María">
+            <label for="contactRelation">Parentesco</label>
+            <select id="contactRelation">
+                <option value="hermana">Hermana</option>
+                <option value="hermano">Hermano</option>
+                <option value="hija">Hija</option>
+                <option value="hijo">Hijo</option>
+                <option value="madre">Madre</option>
+                <option value="padre">Padre</option>
+                <option value="esposa">Esposa</option>
+                <option value="esposo">Esposo</option>
+                <option value="nieta">Nieta</option>
+                <option value="nieto">Nieto</option>
+                <option value="cuidadora">Cuidadora</option>
+                <option value="cuidador">Cuidador</option>
+                <option value="sobrina">Sobrina</option>
+                <option value="sobrino">Sobrino</option>
+                <option value="amiga">Amiga</option>
+                <option value="amigo">Amigo</option>
+                <option value="vecina">Vecina</option>
+                <option value="vecino">Vecino</option>
+                <option value="otro">Otro</option>
+            </select>
+            <label for="contactPhone">Teléfono con indicativo</label>
+            <input id="contactPhone" type="tel" placeholder="+57 300 123 4567">
+            <label><input type="checkbox" id="contactEmergency"> Es mi contacto de emergencia</label>
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="saveContact()">Guardar contacto</button>
+                <button class="btn-ghost" onclick="closeContacts()">Cerrar</button>
+            </div>
+            <div id="contactsMsg" class="hint"></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="photoModal" role="dialog" aria-modal="true" aria-labelledby="photoTitle">
+        <div class="modal-card">
+            <h2 id="photoTitle">Foto grupal</h2>
+            <p>Cuando estén todos listos, IAM contará cinco segundos y tomará la foto.</p>
+            <div class="photo-stage">
+                <video id="photoVideo" autoplay playsinline muted></video>
+                <div class="photo-countdown" id="photoCountdown">5</div>
+            </div>
+            <img id="photoResult" class="photo-result" alt="Foto grupal tomada por IAM">
+            <input id="photoFallback" type="file" accept="image/*" capture="user" style="display:none" onchange="useFallbackPhoto(event)">
+            <div class="modal-actions">
+                <button class="btn-primary" id="photoStartBtn" onclick="startGroupPhoto()">Comenzar</button>
+                <button class="btn-ghost" id="photoFallbackBtn" style="display:none" onclick="document.getElementById('photoFallback').click()">Usar cámara del teléfono</button>
+                <button class="btn-ghost" id="photoDownloadBtn" style="display:none" onclick="downloadGroupPhoto()">Descargar</button>
+                <button class="btn-ghost" id="photoShareBtn" style="display:none" onclick="shareGroupPhoto()">Compartir</button>
+                <button class="btn-ghost" onclick="closeGroupPhoto()">Cerrar</button>
+            </div>
+            <div id="photoMsg" class="hint"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'call';
+        let isCalling = false;
+        let isListening = false;
+        let isSpeaking = false;
+        let recognition = null;
+        let currentAudio = null;
+        let chatHistory = [];
+        let ringtoneInterval = null;
+        let ringtoneCtx = null;
+        let callStartTime = 0;
+        let callTimerInterval = null;
+        let callSequenceId = 0;
+        let listeningTimeout = null;
+
+        function updateCallTimer() {
+            var elapsed = Math.floor((Date.now() - callStartTime) / 1000);
+            var m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+            var s = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('callTimer').textContent = m + ':' + s;
+        }
+
+        function setWaveformState(state) {
+            var wf = document.getElementById('callWaveform');
+            if (!wf) return;
+            wf.classList.remove('active', 'speaking', 'listening');
+            if (state === 'speaking') { wf.classList.add('active', 'speaking'); }
+            else if (state === 'listening') { wf.classList.add('active', 'listening'); }
+            // Sincroniza el estado visual del avatar (GIF animado) con el waveform.
+            setAvatarState(state === 'off' ? 'idle' : state);
+        }
+
+        /**
+         * Cambia el estado visual del avatar GIF animado de IAM.
+         * Estados: 'idle' (en línea), 'listening' (escuchando al usuario),
+         * 'speaking' (IAM hablando).
+         */
+        function setAvatarState(state) {
+            var av = document.querySelector('.avatar');
+            if (!av) return;
+            av.classList.remove('avatar--idle', 'avatar--listening', 'avatar--speaking');
+            if (state === 'listening') av.classList.add('avatar--listening');
+            else if (state === 'speaking') av.classList.add('avatar--speaking');
+            else av.classList.add('avatar--idle');
+        }
+
+        function setTranscript(text) {
+            var el = document.getElementById('callTranscript');
+            if (el) el.textContent = text;
+        }
+        
+        const CHAT_API_URL = '/api/chat';
+        const SPEAK_API_URL = '/api/speak';
+        
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            document.getElementById('chatModeBtn').classList.toggle('active', mode === 'chat');
+            document.getElementById('callModeBtn').classList.toggle('active', mode === 'call');
+            
+            document.getElementById('chatView').classList.toggle('active', mode === 'chat');
+            document.getElementById('callView').classList.toggle('active', mode === 'call');
+            
+            if (mode === 'call') {
+                document.getElementById('statusIndicator').textContent = 'Presione para hablar con IAM';
+            } else {
+                endCall();
+                stopRingtone();
+                document.getElementById('statusIndicator').textContent = 'Este sitio utiliza Agentes de Inteligencia Artificial';
+            }
+        }
+        
+        function playRingtone() {
+            stopRingtone();
+            ringtoneCtx = new (window.AudioContext || window.webkitAudioContext)();
+            let ringCount = 0;
+            
+            function playTone() {
+                if (!ringtoneCtx || !isCalling) return;
+                
+                const osc1 = ringtoneCtx.createOscillator();
+                const osc2 = ringtoneCtx.createOscillator();
+                const gainNode = ringtoneCtx.createGain();
+                
+                osc1.type = 'sine';
+                osc2.type = 'sine';
+                osc1.frequency.value = 440;
+                osc2.frequency.value = 480;
+                
+                gainNode.gain.setValueAtTime(0, ringtoneCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.2, ringtoneCtx.currentTime + 0.05);
+                gainNode.gain.setValueAtTime(0.2, ringtoneCtx.currentTime + 0.3);
+                gainNode.gain.linearRampToValueAtTime(0, ringtoneCtx.currentTime + 0.35);
+                gainNode.gain.setValueAtTime(0, ringtoneCtx.currentTime + 0.4);
+                gainNode.gain.linearRampToValueAtTime(0.2, ringtoneCtx.currentTime + 0.45);
+                gainNode.gain.setValueAtTime(0.2, ringtoneCtx.currentTime + 0.75);
+                gainNode.gain.linearRampToValueAtTime(0, ringtoneCtx.currentTime + 0.8);
+                
+                osc1.connect(gainNode);
+                osc2.connect(gainNode);
+                gainNode.connect(ringtoneCtx.destination);
+                
+                osc1.start(ringtoneCtx.currentTime);
+                osc2.start(ringtoneCtx.currentTime);
+                osc1.stop(ringtoneCtx.currentTime + 0.8);
+                osc2.stop(ringtoneCtx.currentTime + 0.8);
+                
+                ringCount++;
+                if (ringCount >= 3) {
+                    clearInterval(ringtoneInterval);
+                    ringtoneInterval = null;
+                }
+            }
+            
+            playTone();
+            ringtoneInterval = setInterval(playTone, 1000);
+        }
+        
+        function stopRingtone() {
+            if (ringtoneInterval) {
+                clearInterval(ringtoneInterval);
+                ringtoneInterval = null;
+            }
+            if (ringtoneCtx) {
+                ringtoneCtx.close().catch(() => {});
+                ringtoneCtx = null;
+            }
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendChatText();
+            }
+        }
+        
+        function sendChatText() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            addMessage(message, 'user');
+            input.value = '';
+            
+            document.getElementById('sendBtn').disabled = true;
+            showTyping();
+            
+            var startTime = Date.now();
+            
+            fetch(CHAT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                var elapsed = Date.now() - startTime;
+                var remaining = Math.max(0, 3000 - elapsed);
+                setTimeout(function() {
+                    hideTyping();
+                    document.getElementById('sendBtn').disabled = false;
+                    
+                    if (data.error) {
+                        addMessage('Lo siento, hubo un error. Intenta de nuevo.', 'bot');
+                        return;
+                    }
+                    
+                    addMessage(data.response, 'bot', data.buttons);
+                    toggleUploadBtn('chat', data.show_upload);
+                    handleServerExtras(data, 'chat');
+                    
+                    if (data.end_call) {
+                        document.getElementById('chatMessages').innerHTML = '';
+                        document.getElementById('chatInput').value = '';
+                        var toast = document.getElementById('goodbyeToast');
+                        toast.textContent = 'Gracias por conversar con IAM. Recuerde que aquí estaré siempre que me necesite. ¡Que tenga un día muy bonito!';
+                        toast.classList.add('show');
+                        setTimeout(function() {
+                            toast.classList.remove('show');
+                        }, 5000);
+                    }
+                }, remaining);
+            })
+            .catch(error => {
+                hideTyping();
+                document.getElementById('sendBtn').disabled = false;
+                addMessage('Error de conexión. Verifica tu internet.', 'bot');
+            });
+        }
+        
+        function sendButtonAction(action, texto) {
+            addMessage(texto, 'user');
+            
+            showTyping();
+            
+            var startTime = Date.now();
+            
+            fetch(CHAT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: texto, action: action })
+            })
+            .then(response => response.json())
+            .then(data => {
+                var elapsed = Date.now() - startTime;
+                var remaining = Math.max(0, 3000 - elapsed);
+                setTimeout(function() {
+                    hideTyping();
+                    
+                    if (data.error) {
+                        addMessage('Lo siento, hubo un error. Intenta de nuevo.', 'bot');
+                        return;
+                    }
+                    
+                    addMessage(data.response, 'bot', data.buttons);
+                    toggleUploadBtn('chat', data.show_upload);
+                    handleServerExtras(data, 'chat');
+                    
+                    if (data.end_call) {
+                        document.getElementById('chatMessages').innerHTML = '';
+                        document.getElementById('chatInput').value = '';
+                        var toast = document.getElementById('goodbyeToast');
+                        toast.textContent = 'Gracias por conversar con IAM. Recuerde que aquí estaré siempre que me necesite. ¡Que tenga un día muy bonito!';
+                        toast.classList.add('show');
+                        setTimeout(function() {
+                            toast.classList.remove('show');
+                        }, 5000);
+                    }
+                }, remaining);
+            })
+            .catch(error => {
+                hideTyping();
+                addMessage('Error de conexión. Verifica tu internet.', 'bot');
+            });
+        }
+        
+        function toggleUploadBtn(mode, show) {
+            var btn = mode === 'call' ? document.getElementById('callUploadBtn') : document.getElementById('chatUploadBtn');
+            if (btn) btn.style.display = show ? 'inline-flex' : 'none';
+        }
+        
+        var chatSelectedFiles = [];
+        var callSelectedFiles = [];
+        
+        function handleChatFileSelect(event) {
+            var files = Array.from(event.target.files);
+            chatSelectedFiles = chatSelectedFiles.concat(files);
+            renderUploadPreview('chat');
+            showError('Los archivos adjuntos estarán disponibles próximamente.');
+        }
+        
+        function handleCallFileSelect(event) {
+            var files = Array.from(event.target.files);
+            callSelectedFiles = callSelectedFiles.concat(files);
+            renderUploadPreview('call');
+            showError('Los archivos adjuntos estarán disponibles próximamente.');
+        }
+        
+        function renderUploadPreview(mode) {
+            var files = mode === 'call' ? callSelectedFiles : chatSelectedFiles;
+            var previewId = mode === 'call' ? 'callUploadPreview' : 'chatUploadPreview';
+            var preview = document.getElementById(previewId);
+
+            if (!files || files.length === 0) {
+                preview.style.display = 'none';
+                return;
+            }
+
+            preview.style.display = 'block';
+            var html = '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">';
+            files.forEach(function(f, i) {
+                var icon = '&#128196;';
+                if (f.type && f.type.startsWith('image/')) icon = '&#128247;';
+                else if (f.type && f.type.startsWith('audio/')) icon = '&#127925;';
+                html += '<span style="background:#2a2a4a;padding:4px 8px;border-radius:6px;font-size:11px;">' + icon + ' ' + f.name + ' <span style="cursor:pointer;color:#e8760a;" onclick="removeFile(\'' + mode + '\',' + i + ')">&#10005;</span></span>';
+            });
+            html += '</div>';
+            preview.innerHTML = html;
+        }
+        
+        function removeFile(mode, index) {
+            if (mode === 'call') {
+                callSelectedFiles.splice(index, 1);
+            } else {
+                chatSelectedFiles.splice(index, 1);
+            }
+            renderUploadPreview(mode);
+        }
+        
+        function addMessage(text, sender, buttons = null) {
+            // Detectar si estamos en modo llamada o modo chat. En modo
+            // llamada, el bot habla por voz, así que ocultamos el texto
+            // de su respuesta para no saturar visualmente al adulto
+            // mayor (solo dejamos el botón de speaker y los botones
+            // opcionales si los hay).
+            const inCallMode = (typeof currentMode !== 'undefined' && currentMode === 'call');
+            const containerId = inCallMode ? 'callMessages' : 'chatMessages';
+            const container = document.getElementById(containerId);
+            const msg = document.createElement('div');
+            const isError = sender === 'bot' && text.startsWith('Por favor, verifica');
+            msg.className = isError ? 'message bot error' : `message ${sender}`;
+
+            // En modo chat siempre mostramos el texto. En modo llamada
+            // (voz a voz) ocultamos tanto el texto del bot como el del
+            // usuario para no saturar visualmente al adulto mayor.
+            // Solo mostramos los mensajes de error.
+            const showText = !inCallMode || isError;
+            if (showText) {
+                const textSpan = document.createElement('span');
+                textSpan.textContent = text;
+                msg.appendChild(textSpan);
+            } else {
+                // Marcamos el contenedor para indicar que es solo audio
+                // y guardamos el texto como data-attribute (accesibilidad,
+                // replay).
+                msg.classList.add('bot-audio-only');
+                if (sender === 'user') msg.classList.add('user-audio-only');
+                msg.dataset.transcript = text;
+            }
+
+            if (sender === 'bot') {
+                const speakBtn = document.createElement('button');
+                speakBtn.className = 'speak-btn';
+                speakBtn.innerHTML = '🔊';
+                speakBtn.title = 'Volver a escuchar';
+                speakBtn.onclick = function() { speakMessage(text, this); };
+                msg.style.position = 'relative';
+                msg.appendChild(speakBtn);
+            }
+
+            container.appendChild(msg);
+
+            if (buttons && buttons.length > 0 && sender === 'bot') {
+                const buttonsDiv = document.createElement('div');
+                buttonsDiv.className = 'buttons-container';
+
+                buttons.forEach(btn => {
+                    const optionBtn = document.createElement('button');
+                    optionBtn.className = 'option-btn';
+                    optionBtn.textContent = btn.texto;
+                    optionBtn.title = btn.descripcion || '';
+                    optionBtn.onclick = function() {
+                        sendButtonAction(btn.valor, btn.texto);
+                        disableButtons(buttonsDiv);
+                    };
+                    buttonsDiv.appendChild(optionBtn);
+                });
+
+                container.appendChild(buttonsDiv);
+            }
+
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function disableButtons(container) {
+            const buttons = container.querySelectorAll('.option-btn');
+            buttons.forEach(btn => {
+                btn.classList.add('disabled');
+            });
+        }
+        
+        function showTyping() {
+            // Detectar contenedor segun el modo actual (chat o llamada).
+            const inCallMode = (typeof currentMode !== 'undefined' && currentMode === 'call');
+            const containerId = inCallMode ? 'callMessages' : 'chatMessages';
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            // Si ya hay un indicador, no duplicarlo.
+            if (document.getElementById('typingIndicator')) return;
+            const typing = document.createElement('div');
+            typing.className = inCallMode ? 'call-message bot thinking' : 'message bot typing';
+            typing.id = 'typingIndicator';
+            typing.innerHTML =
+                '<div class="thinking-wrap">' +
+                '  <div class="thinking-label">IAM está pensando</div>' +
+                '  <div class="typing-dots"><span></span><span></span><span></span></div>' +
+                '</div>';
+            container.appendChild(typing);
+            container.scrollTop = container.scrollHeight;
+            // Marcar el avatar como pensando para una animacion sutil.
+            const avatar = document.querySelector('.avatar');
+            if (avatar) avatar.classList.add('avatar--thinking');
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) typing.remove();
+            const avatar = document.querySelector('.avatar');
+            if (avatar) avatar.classList.remove('avatar--thinking');
+        }
+        
+        function stopCurrentAudio() {
+            if (currentAudio) {
+                try {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                } catch(e) {}
+                currentAudio = null;
+            }
+            isSpeaking = false;
+            document.querySelectorAll('.speak-btn').forEach(b => b.classList.remove('playing'));
+        }
+        
+        function speakMessage(text, btn) {
+            stopCurrentAudio();
+            
+            if (btn && btn.classList.contains('playing')) return;
+            
+            if (btn) btn.classList.add('playing');
+            isSpeaking = true;
+            
+            fetch(SPEAK_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!isSpeaking) return;
+                
+                if (data.audioUrl) {
+                    currentAudio = new Audio(data.audioUrl);
+                    currentAudio.onended = function() {
+                        isSpeaking = false;
+                        currentAudio = null;
+                        if (btn) btn.classList.remove('playing');
+                    };
+                    currentAudio.onerror = function() {
+                        isSpeaking = false;
+                        currentAudio = null;
+                        if (btn) btn.classList.remove('playing');
+                    };
+                    currentAudio.play().catch(() => {
+                        isSpeaking = false;
+                        if (btn) btn.classList.remove('playing');
+                    });
+                } else {
+                    isSpeaking = false;
+                    if (btn) btn.classList.remove('playing');
+                }
+            })
+            .catch(() => {
+                isSpeaking = false;
+                if (btn) btn.classList.remove('playing');
+            });
+        }
+        
+        function startCall() {
+            if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+                showError("Tu navegador no soporta reconocimiento de voz. Usa Chrome o Edge.");
+                return;
+            }
+            
+            if (isCalling) {
+                endCall();
+                return;
+            }
+            
+            isCalling = true;
+            isListening = false;
+            isSpeaking = false;
+            
+            const callView = document.getElementById('callView');
+            callView.classList.add('calling');
+            document.getElementById('buttonLabel').textContent = 'Finalizar';
+            document.getElementById('statusIndicator').textContent = 'Conectando...';
+            document.getElementById('startCallBtn').style.background = 'linear-gradient(135deg, #00ffe1 0%, #ff00d4 100%)';
+            
+            const phoneWaves = document.getElementById('phoneWaves');
+            phoneWaves.classList.add('active', 'ringing');
+            
+            clearCallMessages();
+            playRingtone();
+            
+            // Show timer
+            callStartTime = Date.now();
+            document.getElementById('callTimer').style.display = 'block';
+            callTimerInterval = setInterval(updateCallTimer, 1000);
+            
+            setTimeout(() => {
+                if (!isCalling) return;
+                phoneWaves.classList.remove('ringing');
+                phoneWaves.classList.add('connected');
+                document.getElementById('startCallBtn').style.background = 'linear-gradient(135deg, #ff00d4 0%, #aaff00 100%)';
+                document.getElementById('statusIndicator').textContent = 'IAM está escuchando...';
+                setWaveformState('speaking');
+                sendCallMessage('', 'nueva_llamada');
+            }, 3200);
+        }
+        
+        function endCall() {
+            isCalling = false;
+            killAllCallAudio();
+            stopRingtone();
+            
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            
+            const callView = document.getElementById('callView');
+            callView.classList.remove('calling');
+            document.getElementById('buttonLabel').textContent = 'Llamar';
+            document.getElementById('startCallBtn').style.background = 'linear-gradient(135deg, #00ffe1 0%, #ff00d4 100%)';
+            document.getElementById('pulseRings').classList.remove('active');
+            
+            const phoneWaves = document.getElementById('phoneWaves');
+            phoneWaves.classList.remove('active', 'ringing', 'connected');
+            
+            if (currentMode === 'call') {
+                document.getElementById('statusIndicator').textContent = 'Llamada finalizada';
+                document.getElementById('callTimer').style.display = 'none';
+                document.getElementById('callTimer').textContent = '00:00';
+                setWaveformState('off');
+                document.getElementById('callTranscript').textContent = '';
+                if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+                // Log call to backend
+                try {
+                    var dur = Math.floor((Date.now() - callStartTime) / 1000);
+                    fetch('/api/log-call', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ duracion_segundos: dur, estado: 'completada' })
+                    });
+                } catch(e) {}
+                setTimeout(() => {
+                    if (!isCalling && currentMode === 'call') {
+                        document.getElementById('statusIndicator').textContent = 'Presione para hablar con IAM';
+                    }
+                }, 3000);
+            }
+        }
+        
+        function addCallMessage(text, sender, buttons = null) {
+            const container = document.getElementById('callMessages');
+            const msg = document.createElement('div');
+            const isError = sender === 'bot' && text.startsWith('Por favor, verifica');
+            // En modo llamada (voz a voz) ocultamos tanto el texto del
+            // bot como el del usuario. Solo mostramos los mensajes de
+            // error para que el adulto mayor pueda leerlos.
+            const showText = isError;
+            if (showText) {
+                msg.className = 'call-message bot error';
+                msg.textContent = text;
+            } else if (sender === 'bot') {
+                msg.className = 'call-message bot bot-audio-only';
+                msg.dataset.transcript = text;
+            } else {
+                msg.className = 'call-message user user-audio-only';
+                msg.dataset.transcript = text;
+            }
+            container.appendChild(msg);
+
+            if (buttons && buttons.length > 0 && sender === 'bot') {
+                const buttonsDiv = document.createElement('div');
+                buttonsDiv.className = 'buttons-container';
+                buttonsDiv.id = 'callButtonsContainer';
+
+                buttons.forEach(btn => {
+                    const optionBtn = document.createElement('button');
+                    optionBtn.className = 'option-btn';
+                    optionBtn.textContent = btn.texto;
+                    optionBtn.title = btn.descripcion || '';
+                    optionBtn.onclick = function() {
+                        sendCallButtonAction(btn.valor, btn.texto);
+                        disableButtons(buttonsDiv);
+                    };
+                    buttonsDiv.appendChild(optionBtn);
+                });
+
+                container.appendChild(buttonsDiv);
+            }
+
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        function clearCallMessages() {
+            const container = document.getElementById('callMessages');
+            container.innerHTML = '';
+        }
+        
+        function sendCallMessage(message, action = null) {
+            if (!isCalling) return;
+            killAllCallAudio();
+
+            document.getElementById('statusIndicator').textContent = "Respondiendo...";
+            if (message) addCallMessage(message, 'user');
+            showTyping();
+
+            var body = { message: message || '' };
+            if (action) body.action = action;
+
+            fetch(CHAT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                hideTyping();
+                if (!isCalling) return;
+                if (data.error) {
+                    showError("Error procesando tu mensaje.");
+                    callPromptRetry();
+                    return;
+                }
+                addCallMessage(data.response, 'bot', data.buttons);
+                toggleUploadBtn('call', data.show_upload);
+                handleServerExtras(data, 'call');
+                var hasButtons = data.buttons && data.buttons.length > 0;
+                callSpeak(data.response, data.end_call, hasButtons);
+            })
+            .catch(function() {
+                hideTyping();
+                if (!isCalling) return;
+                showError("Error de conexión.");
+                callPromptRetry();
+            });
+        }
+        
+        function sendCallButtonAction(action, texto) {
+            if (!isCalling) return;
+            killAllCallAudio();
+
+            document.getElementById('statusIndicator').textContent = "Respondiendo...";
+            addCallMessage(texto, 'user');
+            showTyping();
+
+            fetch(CHAT_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: texto, action: action })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                hideTyping();
+                if (!isCalling) return;
+                if (data.error) {
+                    showError("Error procesando tu mensaje.");
+                    callPromptRetry();
+                    return;
+                }
+                addCallMessage(data.response, 'bot', data.buttons);
+                toggleUploadBtn('call', data.show_upload);
+                handleServerExtras(data, 'call');
+                var hasButtons = data.buttons && data.buttons.length > 0;
+                callSpeak(data.response, data.end_call, hasButtons);
+            })
+            .catch(function() {
+                if (!isCalling) return;
+                showError("Error de conexión.");
+                callPromptRetry();
+            });
+        }
+        
+        function killAllCallAudio() {
+            callSequenceId++;
+            stopListeningTimeout();
+            isListening = false;
+            isSpeaking = false;
+
+            if ('speechSynthesis' in window) {
+                try { speechSynthesis.cancel(); } catch (e) {}
+            }
+            
+            if (recognition) {
+                try { recognition.stop(); } catch(e) {}
+                recognition = null;
+            }
+            if (currentAudio) {
+                currentAudio.onended = null;
+                currentAudio.onerror = null;
+                try { currentAudio.pause(); } catch(e) {}
+                currentAudio = null;
+            }
+        }
+        
+        function callSpeak(text, endCallAfter, hasButtons) {
+            if (!isCalling) return;
+            killAllCallAudio();
+            
+            var seqId = callSequenceId;
+            isSpeaking = true;
+            stopRingtone();
+            setWaveformState('speaking');
+            setTranscript(text);
+            document.getElementById('statusIndicator').textContent = "IAM está hablando...";
+            
+            fetch(SPEAK_API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text: text })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (!isCalling || seqId !== callSequenceId) return;
+
+                function afterSpeak() {
+                    if (seqId !== callSequenceId) return;
+                    currentAudio = null;
+                    isSpeaking = false;
+                    setWaveformState('off');
+                    if (!isCalling) return;
+                    if (endCallAfter) { endCall(); return; }
+                    if (hasButtons) {
+                        document.getElementById('statusIndicator').textContent = "Seleccione una opción";
+                    } else {
+                        callBeepThenListen();
+                    }
+                }
+
+                // Respaldo: si edge-tts falla, habla con la voz del navegador
+                // para que la persona nunca quede sin respuesta audible.
+                function hablarConNavegador() {
+                    if (!('speechSynthesis' in window)) { afterSpeak(); return; }
+                    var utter = new SpeechSynthesisUtterance(text);
+                    utter.lang = 'es-CO';
+                    utter.rate = 0.95;
+                    utter.pitch = 1;
+                    utter.onend = afterSpeak;
+                    utter.onerror = afterSpeak;
+                    speechSynthesis.speak(utter);
+                }
+
+                if (data.audioUrl) {
+                    currentAudio = new Audio(data.audioUrl);
+                    currentAudio.onended = afterSpeak;
+                    currentAudio.onerror = function() {
+                        if (seqId !== callSequenceId) return;
+                        hablarConNavegador();
+                    };
+                    currentAudio.play().catch(function() {
+                        if (seqId !== callSequenceId) return;
+                        hablarConNavegador();
+                    });
+                } else {
+                    hablarConNavegador();
+                }
+            })
+            .catch(function() {
+                if (seqId !== callSequenceId) return;
+                isSpeaking = false;
+                if (!isCalling) return;
+                if (endCallAfter) { endCall(); return; }
+                if (hasButtons) {
+                    document.getElementById('statusIndicator').textContent = "Seleccione una opción";
+                } else {
+                    callBeepThenListen();
+                }
+            });
+        }
+        
+        function callBeepThenListen() {
+            if (!isCalling) return;
+            var seqId = callSequenceId;
+            
+            var beepCtx = new (window.AudioContext || window.webkitAudioContext)();
+            var osc = beepCtx.createOscillator();
+            var gain = beepCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 800;
+            gain.gain.setValueAtTime(0.3, beepCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, beepCtx.currentTime + 0.3);
+            osc.connect(gain);
+            gain.connect(beepCtx.destination);
+            osc.start(beepCtx.currentTime);
+            osc.stop(beepCtx.currentTime + 0.3);
+            osc.onended = function() {
+                beepCtx.close().catch(function() {});
+                if (!isCalling || seqId !== callSequenceId) return;
+                document.getElementById('statusIndicator').textContent = "Escuchando...";
+                callStartListening();
+            };
+        }
+        
+        function callStartListening() {
+            if (!isCalling || isSpeaking) return;
+            if (recognition) {
+                try { recognition.stop(); } catch(e) {}
+                recognition = null;
+            }
+            isListening = false;
+            
+            var seqId = callSequenceId;
+            
+            recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = 'es-CO';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            
+            recognition.onstart = function() {
+                if (!isCalling || seqId !== callSequenceId) return;
+                isListening = true;
+                setWaveformState('listening');
+                document.getElementById('statusIndicator').textContent = "Escuchando...";
+                setTranscript("Escuchando...");
+            };
+            
+            recognition.onresult = function(event) {
+                if (!isCalling || seqId !== callSequenceId) return;
+                var transcript = event.results[0][0].transcript;
+                isListening = false;
+                stopListeningTimeout();
+                setWaveformState('off');
+                setTranscript('Tu: ' + transcript);
+                try { recognition.stop(); } catch(e) {}
+                recognition = null;
+                if (transcript && transcript.trim().length > 0) {
+                    sendCallMessage(transcript);
+                } else {
+                    callPromptRetry();
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                if (seqId !== callSequenceId) return;
+                isListening = false;
+                stopListeningTimeout();
+                if (event.error === 'no-speech') {
+                    callPromptRetry();
+                } else if (event.error === 'not-allowed') {
+                    showError("Permiso de micrófono denegado. Activa el micrófono en tu navegador.");
+                    setTranscript("Permiso de micrófono requerido");
+                    setWaveformState('off');
+                } else if (event.error === 'network') {
+                    showError("Error de red. Verifica tu conexión a internet.");
+                    setTranscript("Error de red");
+                    setWaveformState('off');
+                } else if (event.error !== 'aborted') {
+                    setTranscript("Reintentando...");
+                    setTimeout(function() {
+                        if (!isCalling || seqId !== callSequenceId) return;
+                        callStartListening();
+                    }, 2000);
+                }
+            };
+            
+            recognition.onend = function() {
+                if (seqId !== callSequenceId) return;
+                isListening = false;
+                setWaveformState('off');
+            };
+            
+            try {
+                recognition.start();
+            } catch(e) {
+                recognition = null;
+            }
+            
+            startListeningTimeout();
+        }
+        
+        function callPromptRetry() {
+            if (!isCalling) return;
+            setTranscript("No te escuché bien...");
+            callSpeak("No te escuché bien. Por favor, indica el dato después de la señal.", false, false);
+        }
+        
+        function startListeningTimeout() {
+            stopListeningTimeout();
+            listeningTimeout = setTimeout(function() {
+                if (!isCalling || isSpeaking) return;
+                callPromptRetry();
+            }, 7000);
+        }
+        
+        function stopListeningTimeout() {
+            if (listeningTimeout) {
+                clearTimeout(listeningTimeout);
+                listeningTimeout = null;
+            }
+        }
+        
+        function showError(message) {
+            const el = document.getElementById('errorMessage');
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+        
+        /**
+         * Alterna el modo de texto grande (persistente) para mejorar la
+         * legibilidad de las personas adultas mayores.
+         */
+        function toggleLargeText() {
+            var root = document.documentElement;
+            var activo = root.classList.toggle('a11y-large');
+            try { localStorage.setItem('iam_a11y_large', activo ? '1' : '0'); } catch (e) {}
+            var btn = document.getElementById('a11yToggle');
+            if (btn) {
+                btn.textContent = activo ? 'A-' : 'A+';
+                btn.title = activo ? 'Volver al tamaño normal' : 'Aumentar el tamaño del texto';
+            }
+        }
+
+        /* ── Sirena ──────────────────────────────────────────────────── */
+        var sirenCtx = null, sirenGain = null, sirenOsc1 = null, sirenOsc2 = null;
+        var sirenTimer = null, sirenAuto = null, sirenViber = null;
+
+        function startSiren() {
+            if (sirenCtx) return;
+            try {
+                var Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) { showError('Este dispositivo no permite la sirena.'); return; }
+                sirenCtx = new Ctx();
+                sirenGain = sirenCtx.createGain();
+                sirenGain.gain.value = 0.0001;
+                sirenGain.connect(sirenCtx.destination);
+                sirenOsc1 = sirenCtx.createOscillator();
+                sirenOsc1.type = 'sawtooth';
+                sirenOsc2 = sirenCtx.createOscillator();
+                sirenOsc2.type = 'square';
+                var g1 = sirenCtx.createGain(); g1.gain.value = 0.5;
+                var g2 = sirenCtx.createGain(); g2.gain.value = 0.25;
+                sirenOsc1.connect(g1); g1.connect(sirenGain);
+                sirenOsc2.connect(g2); g2.connect(sirenGain);
+                sirenOsc1.start();
+                sirenOsc2.start();
+                sirenGain.gain.setTargetAtTime(0.9, sirenCtx.currentTime, 0.05);
+                var high = true;
+                function wail() {
+                    if (!sirenCtx) return;
+                    var t = sirenCtx.currentTime;
+                    var f = high ? 1150 : 620;
+                    high = !high;
+                    sirenOsc1.frequency.setTargetAtTime(f, t, 0.06);
+                    sirenOsc2.frequency.setTargetAtTime(f * 1.5, t, 0.06);
+                }
+                wail();
+                sirenTimer = setInterval(wail, 700);
+                sirenAuto = setTimeout(stopSiren, 90000);
+                document.body.classList.add('siren-active');
+                var btn = document.getElementById('stopSirenBtn');
+                if (btn) btn.classList.add('visible');
+                if (navigator.vibrate) {
+                    sirenViber = setInterval(function () {
+                        navigator.vibrate([500, 250, 500, 250]);
+                    }, 1600);
+                }
+                if (sirenCtx.state === 'suspended') {
+                    sirenCtx.resume().catch(function () {});
+                }
+            } catch (e) {
+                showError('No se pudo activar la sirena.');
+            }
+        }
+
+        function stopSiren() {
+            document.body.classList.remove('siren-active');
+            var btn = document.getElementById('stopSirenBtn');
+            if (btn) btn.classList.remove('visible');
+            if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+            if (sirenAuto) { clearTimeout(sirenAuto); sirenAuto = null; }
+            if (sirenViber) {
+                clearInterval(sirenViber);
+                sirenViber = null;
+                if (navigator.vibrate) navigator.vibrate(0);
+            }
+            if (sirenCtx) {
+                var ctx = sirenCtx;
+                var gain = sirenGain;
+                var o1 = sirenOsc1, o2 = sirenOsc2;
+                sirenCtx = null; sirenGain = null; sirenOsc1 = null; sirenOsc2 = null;
+                try { gain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.05); } catch (e) {}
+                setTimeout(function () {
+                    try { o1.stop(); } catch (e) {}
+                    try { o2.stop(); } catch (e) {}
+                    try { ctx.close(); } catch (e) {}
+                }, 250);
+            }
+        }
+
+        /* ── Respaldos manuales (WhatsApp / SMS) ─────────────────────── */
+        function appendManualLinks(manual, container) {
+            if (!manual || (!manual.whatsapp && !manual.sms)) return;
+            var box = document.createElement('div');
+            box.className = 'manual-links';
+            if (manual.whatsapp) {
+                var wa = document.createElement('a');
+                wa.href = manual.whatsapp;
+                wa.target = '_blank';
+                wa.rel = 'noopener';
+                wa.textContent = 'Abrir WhatsApp';
+                box.appendChild(wa);
+            }
+            if (manual.sms) {
+                var sms = document.createElement('a');
+                sms.href = manual.sms;
+                sms.textContent = 'Enviar SMS';
+                box.appendChild(sms);
+            }
+            if (container) container.appendChild(box);
+        }
+
+        function showManualLinks(manual, mode) {
+            var container = document.getElementById(mode === 'call' ? 'callMessages' : 'chatMessages');
+            appendManualLinks(manual, container);
+            if (container) container.scrollTop = container.scrollHeight;
+        }
+
+        function handleServerExtras(data, mode) {
+            if (!data) return;
+            if (data.stop_siren) stopSiren();
+            if (data.siren) startSiren();
+            if (data.manual) showManualLinks(data.manual, mode);
+            if (data.dial) {
+                var tel = typeof data.dial === 'string' ? data.dial : data.dial.telefono;
+                var nombre = typeof data.dial === 'string' ? '' : (data.dial.nombre || '');
+                if (tel) {
+                    showError(nombre ? ('Abriendo el marcador para ' + nombre + '...') : 'Abriendo el marcador...');
+                    setTimeout(function () { window.location.href = 'tel:' + tel; }, 900);
+                }
+            }
+            if (data.emergency) {
+                openEmergencyModal(data.contact || null);
+            }
+            if (data.take_photo) {
+                setTimeout(function () { openGroupPhoto(); }, 1500);
+            }
+            if (data.record_video) {
+                setTimeout(function () { startVideoRecording(data.duration || 5); }, 1500);
+            }
+            if (data.recognize_face) {
+                setTimeout(function () { recognizeFaceByCamera(); }, 1500);
+            }
+        }
+
+        /* ── Grabar video por comando de voz ─────────────────────────── */
+        var videoStream = null;
+        var mediaRecorder = null;
+        var videoChunks = [];
+        var videoTimer = null;
+
+        function startVideoRecording(duracion) {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showError('Este dispositivo no permite grabar video.');
+                return;
+            }
+            navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+                .then(function (stream) {
+                    videoStream = stream;
+                    mediaRecorder = new MediaRecorder(stream);
+                    videoChunks = [];
+                    mediaRecorder.ondataavailable = function (e) {
+                        if (e.data && e.data.size > 0) videoChunks.push(e.data);
+                    };
+                    mediaRecorder.onstop = function () {
+                        var blob = new Blob(videoChunks, { type: 'video/webm' });
+                        var url = URL.createObjectURL(blob);
+                        var a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'iam-video-' + Date.now() + '.webm';
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+                        stopVideoStream();
+                        showError('✅ Video grabado y descargado.');
+                    };
+                    mediaRecorder.start();
+                    showError('🎥 Grabando video de ' + duracion + ' segundos...');
+                    videoTimer = setTimeout(function () {
+                        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                            mediaRecorder.stop();
+                        }
+                    }, duracion * 1000);
+                })
+                .catch(function () {
+                    showError('No se pudo acceder a la cámara para grabar video.');
+                });
+        }
+
+        function stopVideoStream() {
+            if (videoStream) {
+                videoStream.getTracks().forEach(function (t) { t.stop(); });
+                videoStream = null;
+            }
+            if (videoTimer) { clearTimeout(videoTimer); videoTimer = null; }
+        }
+
+        /* ── Reconocimiento facial por cámara ───────────────────────── */
+        function recognizeFaceByCamera() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showError('Este dispositivo no permite usar la cámara.');
+                return;
+            }
+            var modoActual = (typeof currentMode !== 'undefined') ? currentMode : 'call';
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(function (stream) {
+                    var video = document.createElement('video');
+                    video.srcObject = stream;
+                    video.style.display = 'none';
+                    document.body.appendChild(video);
+                    video.play().then(function () {
+                        setTimeout(function () {
+                            var canvas = document.createElement('canvas');
+                            canvas.width = video.videoWidth || 640;
+                            canvas.height = video.videoHeight || 480;
+                            var ctx = canvas.getContext('2d');
+                            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            canvas.toBlob(function (blob) {
+                                stream.getTracks().forEach(function (t) { t.stop(); });
+                                video.remove();
+                                if (!blob) { showError('No se pudo capturar la imagen.'); return; }
+                                var fd = new FormData();
+                                fd.append('image', blob, 'face.jpg');
+                                showError('🔍 Reconociendo rostro...');
+                                fetch('/api/faces/recognize', { method: 'POST', body: fd })
+                                    .then(function (r) { return r.json(); })
+                                    .then(function (d) {
+                                        if (d.reconocido && d.persona) {
+                                            var p = d.persona;
+                                            showError('👋 ¡Hola ' + p.nombre + '!' + (p.parentesco ? ' (' + p.parentesco + ')' : ''));
+                                            if (modoActual === 'call' && isCalling) {
+                                                addCallMessage('¡Hola ' + p.nombre + '! ¿En qué le puedo ayudar?', 'bot');
+                                                callSpeak('¡Hola ' + p.nombre + '! ¿En qué le puedo ayudar?', false, false);
+                                            } else {
+                                                addMessage('¡Hola ' + p.nombre + '! ¿En qué le puedo ayudar?', 'bot');
+                                            }
+                                        } else {
+                                            showError('No reconozco a esta persona. ¿Desea registrarla en el panel del cuidador?');
+                                        }
+                                    })
+                                    .catch(function () { showError('Error al reconocer el rostro.'); });
+                            }, 'image/jpeg', 0.9);
+                        }, 1200);
+                    });
+                })
+                .catch(function () {
+                    showError('No se pudo acceder a la cámara para reconocimiento facial.');
+                });
+        }
+
+        /* ── Contactos de confianza ──────────────────────────────────── */
+        function openContacts() {
+            document.getElementById('contactsModal').classList.add('open');
+            document.getElementById('contactsMsg').textContent = '';
+            loadContacts();
+        }
+
+        function closeContacts() {
+            document.getElementById('contactsModal').classList.remove('open');
+        }
+
+        function loadContacts() {
+            fetch('/api/contacts')
+                .then(function (r) { return r.json(); })
+                .then(function (d) { renderContacts(d.contactos || []); })
+                .catch(function () {
+                    document.getElementById('contactsMsg').textContent = 'No pude cargar sus contactos.';
+                });
+        }
+
+        function renderContacts(list) {
+            var box = document.getElementById('contactsList');
+            box.innerHTML = '';
+            if (!list.length) {
+                var vacio = document.createElement('p');
+                vacio.className = 'hint';
+                vacio.textContent = 'Aún no tiene contactos guardados.';
+                box.appendChild(vacio);
+                return;
+            }
+            list.forEach(function (c) {
+                var row = document.createElement('div');
+                row.className = 'contact-item';
+
+                var info = document.createElement('div');
+                var name = document.createElement('div');
+                name.className = 'contact-name';
+                name.textContent = c.nombre + (c.emergencia ? ' (emergencia)' : '');
+                var phone = document.createElement('div');
+                phone.className = 'contact-phone';
+                phone.textContent = c.telefono + (c.parentesco ? ' · ' + c.parentesco : '');
+                info.appendChild(name);
+                info.appendChild(phone);
+                row.appendChild(info);
+
+                var actions = document.createElement('div');
+                actions.className = 'contact-actions';
+
+                var call = document.createElement('button');
+                call.className = 'call';
+                call.textContent = 'Llamar';
+                call.onclick = function () { callContact(c.telefono); };
+                actions.appendChild(call);
+
+                var bien = document.createElement('button');
+                bien.textContent = 'Estoy bien';
+                bien.onclick = function () { notifyContact(c.id, 'bien'); };
+                actions.appendChild(bien);
+
+                var ayuda = document.createElement('button');
+                ayuda.className = 'danger';
+                ayuda.textContent = 'Ayuda';
+                ayuda.onclick = function () { notifyContact(c.id, 'ayuda'); };
+                actions.appendChild(ayuda);
+
+                var del = document.createElement('button');
+                del.textContent = 'Eliminar';
+                del.onclick = function () { deleteContact(c.id, c.nombre); };
+                actions.appendChild(del);
+
+                row.appendChild(actions);
+                box.appendChild(row);
+            });
+        }
+
+        function saveContact() {
+            var nombre = document.getElementById('contactName').value.trim();
+            var parentesco = document.getElementById('contactRelation').value;
+            var telefono = document.getElementById('contactPhone').value.trim();
+            var emergencia = document.getElementById('contactEmergency').checked;
+            var msg = document.getElementById('contactsMsg');
+            if (!nombre || !telefono) {
+                msg.textContent = 'Escriba el nombre y el teléfono.';
+                return;
+            }
+            msg.textContent = 'Guardando...';
+            fetch('/api/contacts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nombre: nombre,
+                    parentesco: parentesco,
+                    telefono: telefono,
+                    emergencia: emergencia
+                })
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (!res.ok || res.d.error) {
+                        msg.textContent = res.d.error || 'No pude guardar el contacto.';
+                        return;
+                    }
+                    msg.textContent = 'Contacto guardado.';
+                    document.getElementById('contactName').value = '';
+                    document.getElementById('contactPhone').value = '';
+                    document.getElementById('contactEmergency').checked = false;
+                    renderContacts(res.d.contactos || []);
+                })
+                .catch(function () { msg.textContent = 'Error de conexión.'; });
+        }
+
+        function deleteContact(id, nombre) {
+            if (!window.confirm('¿Eliminar a ' + nombre + ' de sus contactos?')) return;
+            fetch('/api/contacts', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: id })
+            })
+                .then(function (r) { return r.json(); })
+                .then(function (d) { renderContacts(d.contactos || []); })
+                .catch(function () {
+                    document.getElementById('contactsMsg').textContent = 'No pude eliminar el contacto.';
+                });
+        }
+
+        function callContact(telefono) {
+            if (!telefono) return;
+            window.location.href = 'tel:' + telefono;
+        }
+
+        function notifyContact(id, tipo) {
+            var msg = document.getElementById('contactsMsg');
+            msg.textContent = 'Enviando aviso...';
+            fetch('/api/notify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contacto_id: id, tipo: tipo })
+            })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    var d = res.d || {};
+                    msg.textContent = d.enviado
+                        ? 'Aviso enviado.'
+                        : 'No se pudo enviar automáticamente. Use los enlaces de respaldo.';
+                    if (d.manual) {
+                        var extra = document.createElement('div');
+                        appendManualLinks(d.manual, extra);
+                        msg.appendChild(extra);
+                    }
+                })
+                .catch(function () { msg.textContent = 'Error de conexión.'; });
+        }
+
+        /* ── Emergencia ──────────────────────────────────────────────── */
+        function openEmergencyModal(contact) {
+            document.getElementById('emergencyModal').classList.add('open');
+            var result = document.getElementById('emResult');
+            result.innerHTML = '';
+            if (contact) {
+                fillEmergencyContact(contact);
+            } else {
+                fetch('/api/emergency/contact')
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) { fillEmergencyContact(d.contacto || {}); })
+                    .catch(function () {});
+            }
+        }
+
+        function fillEmergencyContact(c) {
+            if (c && c.nombre) document.getElementById('emContactNameInput').value = c.nombre;
+            if (c && c.telefono) document.getElementById('emContactPhoneInput').value = c.telefono;
+            document.getElementById('emContactName').textContent = (c && c.nombre) || 'su contacto de emergencia';
+            document.getElementById('emContactPhone').textContent = (c && c.telefono) || '';
+        }
+
+        function closeEmergencyModal() {
+            document.getElementById('emergencyModal').classList.remove('open');
+        }
+
+        function sendEmergency() {
+            var nombre = document.getElementById('emContactNameInput').value.trim();
+            var telefono = document.getElementById('emContactPhoneInput').value.trim();
+            var motivo = document.getElementById('emReason').value.trim();
+            var result = document.getElementById('emResult');
+            var btn = document.getElementById('emSendBtn');
+            if (!nombre || !telefono) {
+                result.textContent = 'Escriba el nombre y el teléfono de su contacto.';
+                return;
+            }
+            btn.disabled = true;
+            btn.textContent = 'Enviando...';
+            result.textContent = 'Preparando el aviso...';
+
+            var fd = new FormData();
+            fd.append('contacto_nombre', nombre);
+            fd.append('contacto_telefono', telefono);
+            fd.append('motivo', motivo);
+            var foto = document.getElementById('emPhoto').files[0];
+            var video = document.getElementById('emVideo').files[0];
+            if (foto) fd.append('media', foto);
+            if (video) fd.append('media', video);
+
+            function enviar(pos) {
+                if (pos) {
+                    fd.append('lat', pos.coords.latitude);
+                    fd.append('lng', pos.coords.longitude);
+                }
+                fetch('/api/emergency', { method: 'POST', body: fd })
+                    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                    .then(function (res) {
+                        var d = res.d || {};
+                        btn.disabled = false;
+                        btn.textContent = 'Avisar ahora';
+                        result.innerHTML = '';
+                        var p = document.createElement('p');
+                        if (d.enviado) {
+                            p.className = 'hint';
+                            p.textContent = 'Aviso enviado a ' + nombre + '.';
+                            if (d.medios_enviados) p.textContent += ' Se enviaron ' + d.medios_enviados + ' archivo(s).';
+                            if (d.medios_guardados && !d.medios_enviados) {
+                                p.textContent += ' La foto o el video quedaron guardados, pero no se pudieron enviar.';
+                            }
+                        } else {
+                            p.className = 'hint';
+                            p.textContent = d.mensaje || d.error || 'No se pudo enviar automáticamente.';
+                        }
+                        result.appendChild(p);
+                        if (d.manual) appendManualLinks(d.manual, result);
+                    })
+                    .catch(function () {
+                        btn.disabled = false;
+                        btn.textContent = 'Avisar ahora';
+                        result.textContent = 'Error de conexión. Si es grave, llame al 123.';
+                    });
+            }
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(enviar, function () { enviar(null); }, {
+                    timeout: 4000,
+                    maximumAge: 60000
+                });
+            } else {
+                enviar(null);
+            }
+        }
+
+        /* ── Resumen del día ─────────────────────────────────────────── */
+        function requestBriefing() {
+            var mode = isCalling ? 'call' : 'chat';
+            if (!isCalling) switchMode('chat');
+            showTyping();
+            document.getElementById('statusIndicator').textContent = 'Consultando el resumen...';
+            fetch('/api/briefing')
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    hideTyping();
+                    if (!d.ok || !d.texto) {
+                        var error = d.error || 'No pude consultar el resumen en este momento.';
+                        if (mode === 'call' && isCalling) { addCallMessage(error, 'bot'); }
+                        else { addMessage(error, 'bot'); }
+                        showError(error);
+                        return;
+                    }
+                    if (mode === 'call' && isCalling) {
+                        addCallMessage(d.texto, 'bot');
+                        callSpeak(d.texto, false, false);
+                    } else {
+                        addMessage(d.texto, 'bot');
+                    }
+                })
+                .catch(function () {
+                    hideTyping();
+                    showError('Error de conexión al consultar el resumen.');
+                });
+        }
+
+        /* ── Visión (leer etiquetas y describir) ─────────────────────── */
+        function sendVisionImage(event) {
+            var file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            var mode = isCalling ? 'call' : 'chat';
+            if (!isCalling) switchMode('chat');
+            showTyping();
+            document.getElementById('statusIndicator').textContent = 'Mirando la imagen...';
+            var fd = new FormData();
+            fd.append('image', file);
+            fd.append('modo', 'auto');
+            fetch('/api/vision', { method: 'POST', body: fd })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    hideTyping();
+                    var d = res.d || {};
+                    if (!d.ok) {
+                        showError(d.error || 'No pude analizar la imagen.');
+                        return;
+                    }
+                    if (mode === 'call' && isCalling) {
+                        addCallMessage(d.texto, 'bot');
+                        callSpeak(d.texto, false, false);
+                    } else {
+                        addMessage(d.texto, 'bot');
+                    }
+                })
+                .catch(function () {
+                    hideTyping();
+                    showError('Error de conexión al analizar la imagen.');
+                });
+        }
+
+        /* ── Foto grupal ─────────────────────────────────────────────── */
+        var photoStream = null;
+        var photoDataUrl = null;
+        var photoCountdownTimer = null;
+
+        function speakBrowser(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                var u = new SpeechSynthesisUtterance(text);
+                u.lang = 'es-CO';
+                u.rate = 0.95;
+                speechSynthesis.cancel();
+                speechSynthesis.speak(u);
+            } catch (e) {}
+        }
+
+        function openGroupPhoto() {
+            document.getElementById('photoModal').classList.add('open');
+            document.getElementById('photoMsg').textContent = '';
+            document.getElementById('photoResult').classList.remove('show');
+            document.getElementById('photoDownloadBtn').style.display = 'none';
+            document.getElementById('photoShareBtn').style.display = 'none';
+            document.getElementById('photoFallbackBtn').style.display = 'none';
+            document.getElementById('photoFallback').value = '';
+            ensurePhotoCamera();
+        }
+
+        function ensurePhotoCamera() {
+            if (photoStream) return Promise.resolve(true);
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                document.getElementById('photoFallbackBtn').style.display = 'inline-flex';
+                document.getElementById('photoMsg').textContent = 'Este navegador no permite la cámara aquí. Use la cámara del teléfono.';
+                return Promise.resolve(false);
+            }
+            return navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 1600 }, height: { ideal: 1200 } },
+                audio: false
+            })
+                .then(function (stream) {
+                    photoStream = stream;
+                    var video = document.getElementById('photoVideo');
+                    video.srcObject = stream;
+                    video.style.display = 'block';
+                    video.play().catch(function () {});
+                    return true;
+                })
+                .catch(function () {
+                    document.getElementById('photoFallbackBtn').style.display = 'inline-flex';
+                    document.getElementById('photoMsg').textContent = 'No pude abrir la cámara. Use la cámara del teléfono.';
+                    return false;
+                });
+        }
+
+        function startGroupPhoto() {
+            ensurePhotoCamera().then(function (ok) {
+                if (!ok) return;
+                document.getElementById('photoResult').classList.remove('show');
+                document.getElementById('photoVideo').style.display = 'block';
+                document.getElementById('photoDownloadBtn').style.display = 'none';
+                document.getElementById('photoShareBtn').style.display = 'none';
+                var countEl = document.getElementById('photoCountdown');
+                countEl.classList.add('visible');
+                var count = 5;
+                countEl.textContent = count;
+                speakBrowser('¿Están todos listos? Miren a la cámara. En cinco segundos tomaré la foto.');
+                if (photoCountdownTimer) clearInterval(photoCountdownTimer);
+                photoCountdownTimer = setInterval(function () {
+                    count -= 1;
+                    if (count > 0) {
+                        countEl.textContent = count;
+                    } else {
+                        clearInterval(photoCountdownTimer);
+                        photoCountdownTimer = null;
+                        captureGroupPhoto();
+                    }
+                }, 1000);
+            });
+        }
+
+        function captureGroupPhoto() {
+            var video = document.getElementById('photoVideo');
+            var countEl = document.getElementById('photoCountdown');
+            countEl.classList.remove('visible');
+            if (!video.videoWidth) {
+                document.getElementById('photoMsg').textContent = 'La cámara aún no está lista. Intente de nuevo.';
+                return;
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            photoDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            finishGroupPhoto(photoDataUrl);
+            speakBrowser('¡Listo! La foto quedó guardada. ¿Quiere descargarla o compartirla?');
+        }
+
+        function useFallbackPhoto(event) {
+            var file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            var reader = new FileReader();
+            reader.onload = function () {
+                stopPhotoStream();
+                document.getElementById('photoVideo').style.display = 'none';
+                document.getElementById('photoCountdown').classList.remove('visible');
+                photoDataUrl = reader.result;
+                finishGroupPhoto(photoDataUrl);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function finishGroupPhoto(dataUrl) {
+            var img = document.getElementById('photoResult');
+            img.src = dataUrl;
+            img.classList.add('show');
+            document.getElementById('photoVideo').style.display = 'none';
+            document.getElementById('photoDownloadBtn').style.display = 'inline-flex';
+            document.getElementById('photoShareBtn').style.display = 'inline-flex';
+            document.getElementById('photoMsg').textContent = 'Foto tomada. Puede descargarla o compartirla.';
+            stopPhotoStream();
+        }
+
+        function stopPhotoStream() {
+            if (photoStream) {
+                photoStream.getTracks().forEach(function (t) { t.stop(); });
+                photoStream = null;
+            }
+            var video = document.getElementById('photoVideo');
+            if (video) video.srcObject = null;
+            if (photoCountdownTimer) {
+                clearInterval(photoCountdownTimer);
+                photoCountdownTimer = null;
+            }
+        }
+
+        function downloadGroupPhoto() {
+            if (!photoDataUrl) return;
+            var a = document.createElement('a');
+            a.href = photoDataUrl;
+            a.download = 'iam-foto-grupal-' + Date.now() + '.jpg';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        function shareGroupPhoto() {
+            if (!photoDataUrl) return;
+            fetch(photoDataUrl)
+                .then(function (r) { return r.blob(); })
+                .then(function (blob) {
+                    var file = new File([blob], 'iam-foto-grupal.jpg', { type: 'image/jpeg' });
+                    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        navigator.share({ files: [file], title: 'Foto grupal de IAM' })
+                            .catch(function () {});
+                    } else {
+                        document.getElementById('photoMsg').textContent = 'Su navegador no permite compartir directamente. Use Descargar.';
+                    }
+                })
+                .catch(function () {
+                    document.getElementById('photoMsg').textContent = 'No pude preparar la foto para compartir.';
+                });
+        }
+
+        function closeGroupPhoto() {
+            stopPhotoStream();
+            document.getElementById('photoModal').classList.remove('open');
+            document.getElementById('photoCountdown').classList.remove('visible');
+            document.getElementById('photoResult').classList.remove('show');
+            document.getElementById('photoVideo').style.display = 'block';
+        }
+
+        window.addEventListener('load', function() {
+            document.getElementById('statusIndicator').textContent = 'Presione para hablar con IAM';
+            // Estado inicial del avatar: en línea (idle).
+            setAvatarState('idle');
+
+            // Restaurar preferencia de texto grande.
+            try {
+                if (localStorage.getItem('iam_a11y_large') === '1') {
+                    document.documentElement.classList.add('a11y-large');
+                    var btn = document.getElementById('a11yToggle');
+                    if (btn) { btn.textContent = 'A-'; }
+                }
+            } catch (e) {}
+
+            // PWA: registrar el service worker (si el navegador lo soporta).
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/sw.js').catch(function() {});
+            }
+        });
+    </script>
+</body>
+</html>

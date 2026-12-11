@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel del Cuidador - IAM</title>
+    <meta name="theme-color" content="#00ffe1">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0e1c;
+            color: #f5f7ff;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #0a2f57, #101426);
+            padding: 20px;
+            border-bottom: 2px solid rgba(0, 255, 225, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .header h1 {
+            font-size: 24px;
+            background: linear-gradient(90deg, #00ffe1, #aaff00);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header .subtitle { color: rgba(255,255,255,0.6); font-size: 13px; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .card {
+            background: #101426;
+            border: 1px solid rgba(0, 255, 225, 0.2);
+            border-radius: 16px;
+            padding: 20px;
+        }
+        .card h2 {
+            font-size: 18px;
+            color: #00ffe1;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card h2 .icon { font-size: 22px; }
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        .stat:last-child { border-bottom: none; }
+        .stat .label { color: rgba(255,255,255,0.6); font-size: 14px; }
+        .stat .value { font-weight: 700; font-size: 16px; }
+        .stat .value.good { color: #25d366; }
+        .stat .value.warn { color: #f5a623; }
+        .stat .value.danger { color: #e0002b; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 44px;
+            padding: 10px 16px;
+            border-radius: 12px;
+            border: none;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            margin: 4px;
+            text-decoration: none;
+        }
+        .btn-primary { background: #00ffe1; color: #001410; }
+        .btn-danger { background: #e0002b; color: #fff; }
+        .btn-ghost { background: #25304a; color: #fff; }
+        .btn-whatsapp { background: #25d366; color: #04240f; }
+        .btn:hover { transform: scale(1.03); }
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-radius: 10px;
+            background: #0a0e1c;
+            margin-bottom: 8px;
+            border: 1px solid #25304a;
+        }
+        .list-item .name { font-weight: 600; }
+        .list-item .detail { color: rgba(255,255,255,0.5); font-size: 12px; }
+        .list-item .actions { display: flex; gap: 6px; }
+        .list-item .actions button {
+            min-height: 36px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 12px;
+            background: #25304a;
+            color: #fff;
+        }
+        .list-item .actions button.danger { background: #5c1020; color: #ffb3c1; }
+        .list-item .actions button.call { background: #00b894; color: #001b14; }
+        .empty { color: rgba(255,255,255,0.4); text-align: center; padding: 20px; }
+        .alert-banner {
+            background: rgba(224, 0, 43, 0.15);
+            border: 1px solid rgba(224, 0, 43, 0.5);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .alert-banner.visible { display: block; }
+        .alert-banner h3 { color: #ff5c7a; font-size: 16px; }
+        .alert-banner p { color: rgba(255,255,255,0.8); font-size: 13px; margin-top: 4px; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab {
+            padding: 10px 18px;
+            border-radius: 20px;
+            border: 2px solid rgba(0, 255, 225, 0.3);
+            background: transparent;
+            color: rgba(255,255,255,0.7);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+        }
+        .tab.active {
+            background: rgba(0, 255, 225, 0.2);
+            color: #fff;
+            border-color: #00ffe1;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; color: rgba(255,255,255,0.7); font-size: 13px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #33405c;
+            background: #0a0e1c;
+            color: #fff;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+        }
+        .form-group textarea { min-height: 60px; }
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .status-dot.online { background: #25d366; box-shadow: 0 0 8px #25d366; }
+        .status-dot.offline { background: #e0002b; box-shadow: 0 0 8px #e0002b; }
+        @media (max-width: 600px) {
+            .header { flex-direction: column; text-align: center; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div>
+            <h1>🛡️ Panel del Cuidador - IAM</h1>
+            <div class="subtitle">Monitoreo y control del asistente para el adulto mayor</div>
+        </div>
+        <div>
+            <span class="status-dot online" id="statusDot"></span>
+            <span id="statusText">Conectando...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="alert-banner" id="alertBanner">
+            <h3>🚨 ALERTA DE EMERGENCIA</h3>
+            <p id="alertMessage">Se ha detectado una emergencia.</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('overview')">📊 Resumen</button>
+            <button class="tab" onclick="showTab('contacts')">👥 Contactos</button>
+            <button class="tab" onclick="showTab('faces')">👤 Rostros</button>
+            <button class="tab" onclick="showTab('reminders')">📅 Recordatorios</button>
+            <button class="tab" onclick="showTab('measurements')">❤️ Mediciones</button>
+            <button class="tab" onclick="showTab('alerts')">🚨 Alertas</button>
+        </div>
+
+        <!-- Resumen -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="grid">
+                <div class="card">
+                    <h2><span class="icon">📊</span> Estado General</h2>
+                    <div class="stat"><span class="label">Estado del sistema</span><span class="value good" id="sysStatus">-</span></div>
+                    <div class="stat"><span class="label">LLM configurado</span><span class="value" id="llmStatus">-</span></div>
+                    <div class="stat"><span class="label">RAG disponible</span><span class="value" id="ragStatus">-</span></div>
+                    <div class="stat"><span class="label">Reconocimiento facial</span><span class="value" id="faceStatus">-</span></div>
+                    <div class="stat"><span class="label">Voz TTS</span><span class="value" id="ttsStatus">-</span></div>
+                </div>
+                <div class="card">
+                    <h2><span class="icon">👤</span> Adulto Mayor</h2>
+                    <div class="stat"><span class="label">Nombre</span><span class="value" id="profileName">-</span></div>
+                    <div class="stat"><span class="label">Ciudad</span><span class="value" id="profileCity">-</span></div>
+                    <div class="stat"><span class="label">Contacto emergencia</span><span class="value" id="profileContact">-</span></div>
+                </div>
+                <div class="card">
+                    <h2><span class="icon">📅</span> Próximos Recordatorios</h2>
+                    <div id="upcomingReminders"><div class="empty">Cargando...</div></div>
+                </div>
+                <div class="card">
+                    <h2><span class="icon">❤️</span> Últimas Mediciones</h2>
+                    <div id="recentMeasurements"><div class="empty">Cargando...</div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contactos -->
+        <div class="tab-content" id="tab-contacts">
+            <div class="card">
+                <h2><span class="icon">👥</span> Contactos de Confianza</h2>
+                <div id="contactsList"><div class="empty">Cargando...</div></div>
+            </div>
+        </div>
+
+        <!-- Rostros -->
+        <div class="tab-content" id="tab-faces">
+            <div class="card">
+                <h2><span class="icon">👤</span> Personas Registradas (Reconocimiento Facial)</h2>
+                <div id="facesList"><div class="empty">Cargando...</div></div>
+                <div class="form-group" style="margin-top:16px;">
+                    <label>Registrar nuevo rostro</label>
+                    <input type="file" id="faceImage" accept="image/*" capture="user">
+                    <input type="text" id="faceName" placeholder="Nombre de la persona" style="margin-top:8px;">
+                    <select id="faceRelation" style="margin-top:8px;">
+                        <option value="">Parentesco...</option>
+                        <option value="esposa">Esposa</option>
+                        <option value="esposo">Esposo</option>
+                        <option value="hija">Hija</option>
+                        <option value="hijo">Hijo</option>
+                        <option value="madre">Madre</option>
+                        <option value="padre">Padre</option>
+                        <option value="hermana">Hermana</option>
+                        <option value="hermano">Hermano</option>
+                        <option value="nieta">Nieta</option>
+                        <option value="nieto">Nieto</option>
+                        <option value="cuidadora">Cuidadora</option>
+                        <option value="cuidador">Cuidador</option>
+                        <option value="amiga">Amiga</option>
+                        <option value="amigo">Amigo</option>
+                        <option value="otro">Otro</option>
+                    </select>
+                    <input type="tel" id="facePhone" placeholder="Teléfono (opcional)" style="margin-top:8px;">
+                </div>
+                <button class="btn btn-primary" onclick="registerFace()">📸 Registrar Rostro</button>
+            </div>
+        </div>
+
+        <!-- Recordatorios -->
+        <div class="tab-content" id="tab-reminders">
+            <div class="card">
+                <h2><span class="icon">📅</span> Recordatorios</h2>
+                <div id="remindersList"><div class="empty">Cargando...</div></div>
+            </div>
+        </div>
+
+        <!-- Mediciones -->
+        <div class="tab-content" id="tab-measurements">
+            <div class="card">
+                <h2><span class="icon">❤️</span> Mediciones de Salud</h2>
+                <div id="measurementsList"><div class="empty">Cargando...</div></div>
+            </div>
+        </div>
+
+        <!-- Alertas -->
+        <div class="tab-content" id="tab-alerts">
+            <div class="card">
+                <h2><span class="icon">🚨</span> Alertas de Emergencia</h2>
+                <div id="alertsList"><div class="empty">Cargando...</div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(name) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('tab-' + name).classList.add('active');
+        }
+
+        function checkHealth() {
+            fetch('/api/health')
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('sysStatus').textContent = d.status || '-';
+                    document.getElementById('llmStatus').textContent = d.llm_configured ? '✅ Sí' : '❌ No';
+                    document.getElementById('ragStatus').textContent = d.rag_available ? '✅ Sí' : '❌ No';
+                    document.getElementById('ttsStatus').textContent = d.tts_voice || '-';
+                    document.getElementById('statusDot').className = 'status-dot online';
+                    document.getElementById('statusText').textContent = 'En línea';
+                })
+                .catch(() => {
+                    document.getElementById('statusDot').className = 'status-dot offline';
+                    document.getElementById('statusText').textContent = 'Sin conexión';
+                });
+        }
+
+        function loadProfile() {
+            fetch('/api/profile')
+                .then(r => r.json())
+                .then(d => {
+                    document.getElementById('profileName').textContent = d.nombre || 'No configurado';
+                    document.getElementById('profileCity').textContent = d.ciudad || 'No configurada';
+                    var c = d.contacto || {};
+                    document.getElementById('profileContact').textContent = c.nombre ? c.nombre + ' (' + c.telefono + ')' : 'No configurado';
+                })
+                .catch(() => {});
+        }
+
+        function loadContacts() {
+            fetch('/api/contacts')
+                .then(r => r.json())
+                .then(d => {
+                    var list = d.contactos || [];
+                    var box = document.getElementById('contactsList');
+                    if (!list.length) { box.innerHTML = '<div class="empty">No hay contactos registrados.</div>'; return; }
+                    box.innerHTML = '';
+                    list.forEach(c => {
+                        var item = document.createElement('div');
+                        item.className = 'list-item';
+                        item.innerHTML = '<div><div class="name">' + c.nombre + (c.emergencia ? ' ⭐' : '') + '</div><div class="detail">' + (c.parentesco || '') + ' · ' + c.telefono + '</div></div>';
+                        box.appendChild(item);
+                    });
+                })
+                .catch(() => {});
+        }
+
+        function loadFaces() {
+            fetch('/api/faces')
+                .then(r => r.json())
+                .then(d => {
+                    var list = d.personas || [];
+                    var box = document.getElementById('facesList');
+                    document.getElementById('faceStatus').textContent = d.disponible ? '✅ Disponible' : '❌ No disponible';
+                    if (!list.length) { box.innerHTML = '<div class="empty">No hay personas registradas.</div>'; return; }
+                    box.innerHTML = '';
+                    list.forEach(p => {
+                        var item = document.createElement('div');
+                        item.className = 'list-item';
+                        item.innerHTML = '<div><div class="name">' + p.nombre + '</div><div class="detail">' + (p.parentesco || '') + (p.telefono ? ' · ' + p.telefono : '') + '</div></div>' +
+                            '<div class="actions"><button class="danger" onclick="deleteFace(\'' + p.id + '\')">Eliminar</button></div>';
+                        box.appendChild(item);
+                    });
+                })
+                .catch(() => {});
+        }
+
+        function registerFace() {
+            var file = document.getElementById('faceImage').files[0];
+            var nombre = document.getElementById('faceName').value.trim();
+            var parentesco = document.getElementById('faceRelation').value;
+            var telefono = document.getElementById('facePhone').value.trim();
+            if (!file || !nombre) { alert('Seleccione una foto y escriba el nombre.'); return; }
+            var fd = new FormData();
+            fd.append('image', file);
+            fd.append('nombre', nombre);
+            fd.append('parentesco', parentesco);
+            fd.append('telefono', telefono);
+            fetch('/api/faces/register', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(d => {
+                    if (d.ok) {
+                        alert('✅ Rostro registrado: ' + d.nombre);
+                        document.getElementById('faceName').value = '';
+                        document.getElementById('faceImage').value = '';
+                        loadFaces();
+                    } else {
+                        alert('❌ ' + (d.error || 'Error al registrar.'));
+                    }
+                })
+                .catch(() => alert('Error de conexión.'));
+        }
+
+        function deleteFace(id) {
+            if (!confirm('¿Eliminar este rostro?')) return;
+            fetch('/api/faces/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: id })
+            })
+                .then(r => r.json())
+                .then(d => { if (d.ok) loadFaces(); else alert(d.error); })
+                .catch(() => {});
+        }
+
+        function loadReminders() {
+            fetch('/api/reminders')
+                .then(r => r.json())
+                .then(d => {
+                    var list = d.recordatorios || [];
+                    var box = document.getElementById('remindersList');
+                    var upcoming = document.getElementById('upcomingReminders');
+                    if (!list.length) {
+                        box.innerHTML = '<div class="empty">No hay recordatorios.</div>';
+                        upcoming.innerHTML = '<div class="empty">No hay recordatorios.</div>';
+                        return;
+                    }
+                    box.innerHTML = '';
+                    upcoming.innerHTML = '';
+                    list.slice(0, 5).forEach(r => {
+                        var item = document.createElement('div');
+                        item.className = 'list-item';
+                        item.innerHTML = '<div><div class="name">' + r.titulo + '</div><div class="detail">' + (r.fecha || '') + (r.hora ? ' a las ' + r.hora : '') + '</div></div>';
+                        box.appendChild(item);
+                        if (upcoming.children.length < 3) {
+                            var up = document.createElement('div');
+                            up.className = 'list-item';
+                            up.innerHTML = '<div><div class="name">' + r.titulo + '</div><div class="detail">' + (r.fecha || '') + (r.hora ? ' a las ' + r.hora : '') + '</div></div>';
+                            upcoming.appendChild(up);
+                        }
+                    });
+                })
+                .catch(() => {});
+        }
+
+        function loadMeasurements() {
+            fetch('/api/measurements')
+                .then(r => r.json())
+                .then(d => {
+                    var list = d.mediciones || [];
+                    var box = document.getElementById('measurementsList');
+                    var recent = document.getElementById('recentMeasurements');
+                    if (!list.length) {
+                        box.innerHTML = '<div class="empty">No hay mediciones.</div>';
+                        recent.innerHTML = '<div class="empty">No hay mediciones.</div>';
+                        return;
+                    }
+                    box.innerHTML = '';
+                    recent.innerHTML = '';
+                    list.slice(0, 10).forEach(m => {
+                        var item = document.createElement('div');
+                        item.className = 'list-item';
+                        item.innerHTML = '<div><div class="name">' + m.tipo + ': ' + m.valor + ' ' + (m.unidad || '') + '</div><div class="detail">' + (m.medido_en || '') + '</div></div>';
+                        box.appendChild(item);
+                        if (recent.children.length < 3) {
+                            var r = document.createElement('div');
+                            r.className = 'list-item';
+                            r.innerHTML = '<div><div class="name">' + m.tipo + ': ' + m.valor + ' ' + (m.unidad || '') + '</div><div class="detail">' + (m.medido_en || '') + '</div></div>';
+                            recent.appendChild(r);
+                        }
+                    });
+                })
+                .catch(() => {});
+        }
+
+        function loadAlerts() {
+            // Las alertas se cargan desde el historial de conversaciones
+            var box = document.getElementById('alertsList');
+            box.innerHTML = '<div class="empty">El historial de alertas estará disponible próximamente.</div>';
+        }
+
+        // Cargar todo al inicio
+        checkHealth();
+        loadProfile();
+        loadContacts();
+        loadFaces();
+        loadReminders();
+        loadMeasurements();
+        loadAlerts();
+
+        // Actualizar cada 30 segundos
+        setInterval(() => {
+            checkHealth();
+            loadProfile();
+            loadContacts();
+            loadFaces();
+            loadReminders();
+            loadMeasurements();
+        }, 30000);
+    </script>
+</body>
+</html>

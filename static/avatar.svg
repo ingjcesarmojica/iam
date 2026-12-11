@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Avatar de IAM">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#14324a"/>
+      <stop offset="100%" stop-color="#050a10"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#00ffe1"/>
+      <stop offset="50%" stop-color="#aaff00"/>
+      <stop offset="100%" stop-color="#ff00d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <circle cx="128" cy="128" r="92" fill="none" stroke="url(#ring)" stroke-width="6"/>
+  <circle cx="128" cy="104" r="42" fill="#1c3b52"/>
+  <circle cx="114" cy="98" r="6" fill="#aaff00"/>
+  <circle cx="142" cy="98" r="6" fill="#aaff00"/>
+  <path d="M112 120 Q128 134 144 120" fill="none" stroke="#e8f6ff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M84 168 Q128 200 172 168" fill="none" stroke="url(#ring)" stroke-width="8" stroke-linecap="round"/>
+  <text x="128" y="238" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#9fe8ff">IAM</text>
+</svg>

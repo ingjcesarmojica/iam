@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.env
+.env.*
+!.env.example
+*.mp3
+tmp_audio.mp3
+.vscode/
+.idea/
+*.zip
+temp.txt
+.pytest_cache/
+.DS_Store
+Thumbs.db
+
+# IAM
+interfaz.gif
+prueba_voz_iam.mp3
+*.log
+instance/

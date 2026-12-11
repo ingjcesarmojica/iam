@@ -1,0 +1,20 @@
+{
+  "name": "IAM — Asistente para el Adulto Mayor",
+  "short_name": "IAM",
+  "description": "Asistente de voz que acompaña y orienta al adulto mayor en salud, emergencias, hogar y su día a día.",
+  "lang": "es-CO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#00ffe1",
+  "icons": [
+    {
+      "src": "/static/avatar.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
