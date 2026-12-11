@@ -77,7 +77,7 @@ SPEAK_RATE_WINDOW = int(os.environ.get("SPEAK_RATE_WINDOW", "60"))
 # ── LLM ─────────────────────────────────────────────────────────────
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_MODEL = os.environ.get(
-    "OPENROUTER_MODEL", os.environ.get("LLM_MODEL", "minimax/minimax-m3:free")
+    "OPENROUTER_MODEL", os.environ.get("LLM_MODEL", "meta/muse-ember-1.1:free")
 ).strip()
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
